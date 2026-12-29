@@ -557,7 +557,7 @@ button:disabled { opacity: .42; pointer-events: none; }
   <!-- 开屏沉浸标题浮层（悬浮在动态天空上，零网页框） -->
   <section class="title-layer" id="launch">
     <div class="title-inner">
-      <div class="title-eyebrow" data-t="rhythmPill">戴耳机更震撼 · 3首原创动态编曲</div>
+      <div class="title-eyebrow" data-t="rhythmPill">戴耳机更震撼 · 3首名曲节奏电音改编</div>
       <h1 id="title">默契纸飞机</h1>
       <p class="title-sub" id="hook">跟着鼓点分道穿门，重拍合流系金结</p>
 
@@ -724,22 +724,46 @@ window.__SLIP_CFG__ = { platform: 'web', defaultLang: 'en', hideLangBtn: false, 
     }
   }
 
-  // === 2. 三首原创动态编曲 + 专属昼夜天空视觉主题 ===
+  // === 2. 三首世界名曲节奏电音改编（100% 公版无版权风险）+ 专属昼夜天空 ===
+  const N = {
+    G4: 392.00, A4: 440.00, B4: 493.88,
+    C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00, B5: 987.77,
+    C6: 1046.50
+  };
+  const CH = {
+    C:  { notes: [261.63, 329.63, 392.00, 523.25], bass: 130.81 },
+    G:  { notes: [196.00, 246.94, 293.66, 392.00], bass: 98.00  },
+    F:  { notes: [174.61, 220.00, 261.63, 349.23], bass: 87.31  },
+    Am: { notes: [220.00, 261.63, 329.63, 440.00], bass: 110.00 },
+    Dm: { notes: [293.66, 349.23, 440.00, 587.33], bass: 146.83 }
+  };
+
   const TRACKS = [
     {
-      id: 0, bpm: 112,
-      zhShort: '晨风松岭', zhName: '晨风松岭 · 清风小调', enShort: 'Pine Dawn', enName: 'Pine Dawn Groove',
+      id: 0, bpm: 116, style: 'pop',
+      zhShort: '小星星', zhName: '小星星 · 晨风电音', enShort: 'Twinkle Star', enName: 'Twinkle Star (Electro Pop)',
       swatch: 'linear-gradient(135deg, #3c7dd9 0%, #8cd0dc 56%, #fde2be 100%)',
-      top: 'ALALA', joins: [242, 198, 264, 214, 228],
-      chords: [
-        [261.63, 329.63, 392.00, 523.25],
-        [196.00, 246.94, 293.66, 392.00],
-        [220.00, 261.63, 329.63, 440.00],
-        [174.61, 220.00, 261.63, 349.23]
+      top: 'ALALA',
+      soloCenters: [188, 224, 272, 200, 248, 198, 250, 212, 186, 232, 266],
+      joins: [268, 240, 246, 188, 262],
+      preview: ['C5', 'C5', 'G5', 'G5'],
+      barChords: ['C', 'F', 'F', 'G', 'C', 'C', 'C', 'G', 'C', 'F', 'Dm', 'G'],
+      // 12 小节 × 8 八分音符 = 96 步（完整《小星星》轻电音改编！）
+      melody: [
+        'C5',0,'C5',0,'G5',0,'G5',0,       // Bar 0: 一闪一闪
+        'A5',0,'A5',0,'G5',0,'E5',0,       // Bar 1 (Gate 0): 亮晶晶
+        'F5',0,'F5',0,'E5',0,'E5',0,       // Bar 2 (Gate 1): 满天都是
+        'D5',0,'D5',0,'C5',0,'E5','G5',    // Bar 3 (Gate 2 金门): 小星星
+        'G5',0,'G5',0,'F5',0,'F5',0,       // Bar 4 (Gate 3): 挂在天空
+        'E5',0,'E5',0,'D5',0,'G4','B4',    // Bar 5 (Gate 4 金门): 放光明
+        'G5',0,'G5',0,'F5',0,'F5',0,       // Bar 6 (Gate 5): 好像许多
+        'E5',0,'E5',0,'D5','E5','F5','G5', // Bar 7 (Gate 6 金门 + 爬升进高潮)
+        'C5','C5',0,'G5',0,'G5','A5',0,    // Bar 8 (Gate 7 切分电音副歌!)
+        'A5',0,'A5','G5',0,0,'E5','G5',    // Bar 9 (Gate 8 金门)
+        'F5',0,'F5',0,'E5',0,'E5',0,       // Bar 10 (Gate 9)
+        'D5',0,'D5','G5','C5',0,'C6',0     // Bar 11 (Gate 10 终曲圆满!)
       ],
-      bass: [130.81, 98.00, 110.00, 87.31],
       arpPattern: [0, 1, 2, 3, 2, 1, 3, 2],
-      leadNotes: [523.25, 587.33, 659.25, 783.99, 659.25, 587.33, 523.25, 440.00],
       wave: 'triangle',
       theme: {
         sky: [[0, '#2e64b8'], [0.46, '#74bed2'], [0.84, '#f8deb8'], [1, '#f4c7a1']],
@@ -757,19 +781,30 @@ window.__SLIP_CFG__ = { platform: 'web', defaultLang: 'en', hideLangBtn: false, 
       }
     },
     {
-      id: 1, bpm: 124,
-      zhShort: '星河云渡', zhName: '星河云渡 · 蓝调微风', enShort: 'Star Ferry', enName: 'Star Ferry Synth',
+      id: 1, bpm: 124, style: 'funk',
+      zhShort: '生日快乐', zhName: '生日快乐 · 星夜蹦迪', enShort: 'Happy B-Day', enName: 'Happy Birthday (Synth Funk)',
       swatch: 'linear-gradient(135deg, #131c46 0%, #4e589e 55%, #eb9ab5 100%)',
-      top: 'LAALL', joins: [198, 268, 222, 192, 260],
-      chords: [
-        [293.66, 349.23, 440.00, 587.33],
-        [233.08, 293.66, 349.23, 466.16],
-        [261.63, 349.23, 440.00, 523.25],
-        [261.63, 329.63, 392.00, 523.25]
+      top: 'LAALL',
+      soloCenters: [252, 266, 222, 178, 258, 214, 240, 232, 216, 176, 224],
+      joins: [224, 260, 236, 206, 218],
+      preview: ['G4', 'G4', 'A4', 'G4', 'C5'],
+      barChords: ['C', 'G', 'G', 'C', 'C', 'F', 'C', 'G', 'C', 'G', 'F', 'C'],
+      // 12 小节 × 8 八分音符 = 96 步（完整《生日快乐》星夜放克舞曲改编！）
+      melody: [
+        'G4','G4','A4',0,'G4',0,'C5',0,    // Bar 0: 祝你生日快-
+        'B4',0,0,0,'D5',0,'G4','G4',       // Bar 1 (Gate 0): 乐! ... 祝你
+        'A4',0,'G4',0,'D5',0,'C5',0,       // Bar 2 (Gate 1): 生日快乐
+        'C5',0,'E5',0,'G5',0,'G4','G4',    // Bar 3 (Gate 2 金门): 乐! (闪光) 祝你
+        'G5',0,'E5',0,'C5',0,'B4',0,       // Bar 4 (Gate 3 高音跃升!): 生日快乐
+        'A4',0,'C5',0,'F5',0,'F5','F5',    // Bar 5 (Gate 4 金门): 呀! ... 祝你
+        'E5',0,'C5',0,'D5',0,'C5',0,       // Bar 6 (Gate 5): 生日快乐
+        'C5',0,0,0,'G4','A4','B4','C5',    // Bar 7 (Gate 6 金门 + 拉升进蹦迪副歌!)
+        'G4','G4','A4','G4','C5',0,'B4',0, // Bar 8 (Gate 7 动感切分副歌!)
+        'G4','G4','A4','G4','D5',0,'C5',0, // Bar 9 (Gate 8 金门)
+        'G5',0,'E5','C5','B4','A4','F5','F5', // Bar 10 (Gate 9 高能飞跃!)
+        'E5',0,'C5','D5','C5',0,'C6',0     // Bar 11 (Gate 10 生日礼花收尾!)
       ],
-      bass: [146.83, 116.54, 174.61, 130.81],
       arpPattern: [0, 2, 1, 3, 0, 3, 2, 1],
-      leadNotes: [587.33, 659.25, 698.46, 880.00, 783.99, 698.46, 659.25, 523.25],
       wave: 'sawtooth',
       theme: {
         sky: [[0, '#0d1433'], [0.42, '#273873'], [0.76, '#7c4f8f'], [1, '#e89cb5']],
@@ -787,20 +822,31 @@ window.__SLIP_CFG__ = { platform: 'web', defaultLang: 'en', hideLangBtn: false, 
       }
     },
     {
-      id: 2, bpm: 136,
-      zhShort: '霞光日落峡', zhName: '霞光日落峡 · 疾风协奏', enShort: 'Sunset Rush', enName: 'Sunset Pass Rush',
+      id: 2, bpm: 136, style: 'edm',
+      zhShort: '欢乐颂', zhName: '欢乐颂 · 霞光史诗电音', enShort: 'Ode to Joy', enName: 'Ode to Joy (EDM Anthem)',
       swatch: 'linear-gradient(135deg, #25133f 0%, #b83b5e 52%, #ffbe63 100%)',
-      top: 'ALLAL', joins: [262, 220, 188, 258, 204],
-      chords: [
-        [329.63, 392.00, 493.88, 659.25],
-        [261.63, 329.63, 392.00, 523.25],
-        [196.00, 246.94, 293.66, 392.00],
-        [293.66, 369.99, 440.00, 587.33]
+      top: 'ALLAL',
+      soloCenters: [188, 266, 224, 248, 232, 236, 268, 214, 186, 264, 226],
+      joins: [224, 234, 264, 188, 228],
+      preview: ['E5', 'E5', 'F5', 'G5'],
+      barChords: ['C', 'G', 'Am', 'G', 'G', 'C', 'G', 'G', 'C', 'G', 'F', 'C'],
+      // 12 小节 × 8 八分音符 = 96 步（完整贝多芬《欢乐颂》A-B-A 史诗电音改编！）
+      melody: [
+        'E5',0,'E5',0,'F5',0,'G5',0,       // Bar 0: 3 3 4 5
+        'G5',0,'F5',0,'E5',0,'D5',0,       // Bar 1 (Gate 0): 5 4 3 2
+        'C5',0,'C5',0,'D5',0,'E5',0,       // Bar 2 (Gate 1): 1 1 2 3
+        'E5',0,0,'D5','D5',0,'G4','B4',    // Bar 3 (Gate 2 金门): 3. 2 2 -
+        'D5',0,'D5',0,'E5',0,'C5',0,       // Bar 4 (Gate 3 经典中段B!): 2 2 3 1
+        'D5',0,'E5','F5','E5',0,'C5',0,    // Bar 5 (Gate 4 金门): 2 34 3 1
+        'D5',0,'E5','F5','E5',0,'D5',0,    // Bar 6 (Gate 5): 2 34 3 2
+        'C5',0,'D5',0,'G4','B4','D5','G5', // Bar 7 (Gate 6 金门 + 史诗EDM抬升!)
+        'E5',0,'E5',0,'F5',0,'G5',0,       // Bar 8 (Gate 7 终极高潮再现!): 3 3 4 5
+        'G5',0,'F5',0,'E5',0,'D5',0,       // Bar 9 (Gate 8 金门): 5 4 3 2
+        'C5',0,'C5',0,'D5',0,'E5',0,       // Bar 10 (Gate 9): 1 1 2 3
+        'D5',0,0,'C5','C5',0,'C6',0        // Bar 11 (Gate 10 终曲大圆满!): 2. 1 1!!
       ],
-      bass: [164.81, 130.81, 98.00, 146.83],
       arpPattern: [0, 3, 1, 2, 3, 1, 2, 0],
-      leadNotes: [659.25, 739.99, 783.99, 987.77, 880.00, 783.99, 739.99, 659.25],
-      wave: 'square',
+      wave: 'sawtooth',
       theme: {
         sky: [[0, '#1c1036'], [0.36, '#69214f'], [0.72, '#d9544e'], [1, '#ffc266']],
         orb: { x: 0.76, y: 0.44, r: 74, core: '#ffe9a8', glow: 'rgba(255, 184, 96, 0.55)', crescent: false },
@@ -827,7 +873,7 @@ window.__SLIP_CFG__ = { platform: 'web', defaultLang: 'en', hideLangBtn: false, 
 
   const messages = {
     zh: {
-      brand: '默契纸飞机', rhythmPill: '戴耳机更震撼 · 3首原创动态编曲', secUnit: '秒', title: '默契纸飞机',
+      brand: '默契纸飞机', rhythmPill: '戴耳机更震撼 · 3首名曲节奏电音改编', secUnit: '秒', title: '默契纸飞机',
       duo: '双人同屏', solo: '单人模式', board: '本局最高分',
       paused: '节奏暂停', resume: '接着飞', reset: '重开本曲', home: '返回选曲', start: '开始飞行',
       hook: '踩准鼓点，双翼齐飞', duoHook: '跟着鼓点分道穿门，重拍合流系金结',
@@ -861,7 +907,7 @@ window.__SLIP_CFG__ = { platform: 'web', defaultLang: 'en', hideLangBtn: false, 
       gradeSub: { 'S+': '灵魂同频', S: '默契大师', A: '节奏合拍', B: '渐入佳境', C: '再来一曲' }
     },
     en: {
-      brand: 'Slipstream', rhythmPill: 'Headphones On · 3 Original Dynamic Tracks', secUnit: 's', title: 'Slipstream Rhythm',
+      brand: 'Slipstream', rhythmPill: 'Headphones On · 3 Classic Melodies Remixed', secUnit: 's', title: 'Slipstream Rhythm',
       duo: '2-Hand / 2P', solo: '1-Key Solo', board: 'High Scores',
       paused: 'Paused', resume: 'Resume', reset: 'Restart', home: 'Tracks', start: 'Take Flight',
       hook: 'Glide on the beat, build the groove', duoHook: 'Split on the beat · Reunite in gold',
@@ -1005,8 +1051,8 @@ window.__SLIP_CFG__ = { platform: 'web', defaultLang: 'en', hideLangBtn: false, 
       const pill = document.querySelector('[data-t="rhythmPill"]');
       if (pill && elevenReadyCount >= 2) {
         pill.textContent = language === 'zh'
-          ? '♫ 3首原创编曲 · ElevenLabs 语音与音效加持'
-          : '♫ Dynamic Rhythm · Powered by ElevenLabs Voice & SFX';
+          ? '♫ 3首名曲节奏改编 · ElevenLabs 语音与音效加持'
+          : '♫ Classic Melodies Remixed · Powered by ElevenLabs Voice & SFX';
       }
     }).catch(() => {});
   }
@@ -1109,14 +1155,35 @@ window.__SLIP_CFG__ = { platform: 'web', defaultLang: 'en', hideLangBtn: false, 
     osc.start(at); osc.stop(at + dur + 0.02);
   }
 
+  function synthLead(at, hz, dur, style, fever = false) {
+    if (!audio || !musicGain || !hz) return;
+    if (style === 'pop') {
+      // 清新马林巴 / Tropical Pluck（小星星）
+      synthTone(at, hz, dur * 0.92, 0.17, 'triangle', 4200);
+      synthTone(at, hz * 2, dur * 0.32, 0.045, 'sine', 6000);
+      if (fever) synthTone(at, hz * 0.5, dur * 0.85, 0.075, 'triangle', 2200);
+    } else if (style === 'funk') {
+      // 动感星夜放克 Synth Bell + Pluck（生日快乐）
+      synthTone(at, hz, dur * 0.85, 0.14, 'sawtooth', 2600);
+      synthTone(at, hz * 1.003, dur * 0.85, 0.11, 'triangle', 3600);
+      if (fever) synthTone(at, hz * 2, dur * 0.45, 0.045, 'sine', 5200);
+    } else {
+      // 史诗电音 Supersaw Anthem Lead（欢乐颂）
+      synthTone(at, hz * 0.996, dur * 0.95, 0.105, 'sawtooth', 3200);
+      synthTone(at, hz * 1.004, dur * 0.95, 0.105, 'sawtooth', 3200);
+      synthTone(at, hz, dur * 0.9, 0.08, 'triangle', 4200);
+      if (fever) synthTone(at, hz * 0.5, dur * 0.9, 0.085, 'sawtooth', 1800);
+    }
+  }
+
   function previewTrackChime() {
     if (!soundOn) return;
     const a = ensureAudio();
     if (!a) return;
     const now = a.currentTime + 0.01;
-    const chord = track().chords[0];
-    synthTone(now, chord[0] * 2, 0.28, 0.08, track().wave, 3000);
-    synthTone(now + 0.08, chord[2] * 2, 0.36, 0.09, 'sine', 3800);
+    const tr = track();
+    const step = 60 / tr.bpm * 0.48;
+    tr.preview.forEach((n, idx) => synthLead(now + idx * step, N[n], step * 0.9, tr.style, false));
   }
 
   function scheduleEighthStep(stepIndex, at) {
@@ -1125,66 +1192,69 @@ window.__SLIP_CFG__ = { platform: 'web', defaultLang: 'en', hideLangBtn: false, 
     const tr = track();
     const stepInBar = stepIndex % 8;
     const barIdx = Math.floor(stepIndex / 8);
-    const chordIdx = barIdx % tr.chords.length;
-    const chord = tr.chords[chordIdx];
+    const chKey = tr.barChords[barIdx % tr.barChords.length];
+    const chObj = CH[chKey] || CH.C;
+    const chord = chObj.notes;
     const layer = musicLayer();
+    const fever = layer >= 3;
     const upcomingGate = course[barIdx];
     const nextIsGold = upcomingGate && (upcomingGate.join === 'tie' || upcomingGate.join === 'save');
 
-    // === 1-2-3-DA-DA-BOOM 强卡点编曲架构 ===
-    // Beat 1 (step 0 — 每一道门精确落在此重拍！): 强重拍底鼓 + 明亮和弦重音切入 + 过门光彩微镲
+    // === 1. 世界名曲主旋律（从第 1 拍就响亮清晰，一听就嗨！）===
+    const noteName = tr.melody[stepIndex % tr.melody.length];
+    if (noteName && N[noteName]) {
+      // 看后面有几个休止符来决定音符时值，让乐句连贯有弹性！
+      let sustain = 1;
+      for (let k = 1; k <= 3 && stepIndex + k < tr.melody.length; k++) {
+        if (!tr.melody[stepIndex + k]) sustain += 1;
+        else break;
+      }
+      const dur = Math.min(sustain, 3) * (beatSec() / 2) * 0.92;
+      synthLead(at, N[noteName], dur, tr.style, fever);
+    }
+
+    // === 2. 强卡点鼓组（四拍踩底鼓 + 军鼓 + 第 4 拍“哒-哒”过门加花！）===
     if (stepInBar === 0) {
-      synthKick(at, 1.15);
-      synthTone(at, chord[0], beatSec() * 1.4, 0.13, 'triangle', 2200);
-      synthTone(at, chord[1], beatSec() * 1.2, 0.09, 'triangle', 2600);
-      synthTone(at, chord[2], beatSec() * 1.3, 0.10, 'sine', 3000);
-      if (barIdx >= 1) synthNoise(at, 4600, 0.22, 0.075); // 过门重拍清脆小吊镲
+      synthKick(at, 1.16);
+      // 柔和和弦铺底（不抢主旋律！）
+      synthTone(at, chord[0], beatSec() * 1.4, 0.085, 'triangle', 1500);
+      synthTone(at, chord[2], beatSec() * 1.2, 0.06, 'sine', 1800);
+      if (barIdx >= 1) synthNoise(at, 4800, 0.2, 0.065);
     }
-
-    // Beat 2 (step 2): 利落军鼓拍手
     if (stepInBar === 2) {
+      if (tr.style === 'edm') synthKick(at, 0.92); // EDM 经典 Four-on-the-Floor 每拍底鼓！
       synthNoise(at, 1500, 0.11, 0.19);
-      synthTone(at, 210, 0.055, 0.10, 'triangle', 950);
+      synthTone(at, 210, 0.055, 0.095, 'triangle', 950);
     }
-
-    // Beat 3 (step 4): 推进底鼓 + 轻快反拍和弦点缀
     if (stepInBar === 4) {
-      synthKick(at, 0.96);
-      synthTone(at, chord[2], beatSec() * 0.42, 0.06, 'triangle', 2000);
+      synthKick(at, 1.0);
     }
-
-    // Beat 4 & 4-and (step 6, 7 — 过门前双连提示加花 "哒-哒 → 咚！" 让耳朵提前锁定重拍！)
     if (stepInBar === 6) {
+      if (tr.style === 'edm') synthKick(at, 0.92);
       synthNoise(at, 1500, 0.10, 0.19);
-      synthTone(at, 225, 0.055, 0.10, 'triangle', 1000);
-      // 预备抬升音，提醒下一拍就是光门！
-      synthTone(at, chord[2] * (nextIsGold ? 1.5 : 1), beatSec() * 0.35, 0.09, 'triangle', 3200);
+      synthTone(at, 225, 0.055, 0.095, 'triangle', 1000);
     }
+    // 第 4 拍反拍过门加花（“哒-哒 → 咚！”提醒下一拍穿光门！）
     if (stepInBar === 7) {
-      // 干脆的 8 分反拍过门加花（tom + crisp snare + 引导和弦音）
       synthKick(at, 0.85);
-      synthNoise(at, 1900, 0.075, 0.14);
-      synthTone(at, chord[3] * (nextIsGold ? 1.5 : 1), beatSec() * 0.32, 0.11, nextIsGold ? 'sine' : 'triangle', 3800);
+      synthNoise(at, 1900, 0.075, 0.13);
+      if (nextIsGold) synthTone(at, chord[3] * 1.5, beatSec() * 0.3, 0.085, 'sine', 3800);
     }
+    // 律动反拍踩镲
+    synthNoise(at, 7200, stepInBar % 2 === 1 ? 0.055 : 0.028, stepInBar % 2 === 1 ? 0.055 : 0.026);
 
-    // 清晰律动踩镲（反拍略响，带出强烈摇摆律动）
-    synthNoise(at, 7200, stepInBar % 2 === 1 ? 0.055 : 0.03, stepInBar % 2 === 1 ? 0.055 : 0.03);
-
-    // Layer 1 (Combo >= 2): 弹跳贝斯线
-    if (layer >= 1 && (stepInBar === 0 || stepInBar === 3 || stepInBar === 4 || stepInBar === 6 || stepInBar === 7)) {
-      const bHz = tr.bass[chordIdx] * (stepInBar >= 6 ? 1.5 : 1);
-      synthTone(at, bHz, beatSec() * 0.42, 0.21, 'triangle', 740);
+    // === 3. 连击动态叠轨（0=旋律+鼓组, >=2=+弹跳电音贝斯, >=4=+璀璨反拍琶音, >=7=+FEVER双八度和声爆发！）===
+    if (layer >= 1 && (stepInBar === 0 || stepInBar === 2 || stepInBar === 3 || stepInBar === 4 || stepInBar === 6 || stepInBar === 7)) {
+      const oct = (stepInBar === 3 || stepInBar === 7) ? 2 : 1;
+      synthTone(at, chObj.bass * oct, beatSec() * 0.36, 0.19, 'triangle', 760);
     }
-    // Layer 2 (Combo >= 4): 璀璨八分音符琶音
     if (layer >= 2) {
-      const note = chord[tr.arpPattern[stepInBar]];
-      synthTone(at, note, beatSec() * 0.34, 0.105, tr.wave, 2500);
+      const arpNote = chord[tr.arpPattern[stepInBar]] * (stepInBar % 2 === 1 ? 2 : 1);
+      synthTone(at, arpNote, beatSec() * 0.28, 0.068, 'triangle', 3000);
     }
-    // Layer 3 (Combo >= 7): 满轨高潮主旋律
-    if (layer >= 3 && (stepInBar === 0 || stepInBar === 2 || stepInBar === 3 || stepInBar === 5 || stepInBar === 6)) {
-      const lead = tr.leadNotes[(barIdx * 2 + stepInBar) % tr.leadNotes.length];
-      synthTone(at, lead, beatSec() * 0.46, 0.10, 'sine', 4200);
-      synthTone(at, lead * 0.5, beatSec() * 0.42, 0.045, 'triangle', 1800);
+    if (fever && (stepInBar === 0 || stepInBar === 4)) {
+      synthTone(at, chord[1] * 2, beatSec() * 0.6, 0.05, 'sine', 4200);
+      synthTone(at, chord[3] * 2, beatSec() * 0.6, 0.045, 'sine', 4600);
     }
   }
 
@@ -1193,7 +1263,8 @@ window.__SLIP_CFG__ = { platform: 'web', defaultLang: 'en', hideLangBtn: false, 
     if (audio.state === 'suspended') audio.resume().catch(() => {});
     const now = audio.currentTime;
     const barIdx = Math.max(0, Math.floor(elapsed / barSec()));
-    const chord = track().chords[barIdx % track().chords.length];
+    const tr = track();
+    const chord = (CH[tr.barChords[barIdx % tr.barChords.length]] || CH.C).notes;
     if (kind === 'knotPerfect') {
       [...chord, chord[0] * 2].forEach((hz, i) => synthTone(now + i * 0.035, hz * 1.5, 0.44, 0.13, 'triangle', 5200));
     } else if (kind === 'knot') {
@@ -1218,7 +1289,7 @@ window.__SLIP_CFG__ = { platform: 'web', defaultLang: 'en', hideLangBtn: false, 
   function makeCourse() {
     const tr = track();
     const bSec = barSec();
-    const centers = [258, 198, 282, 224, 308, 184, 250, 196, 288, 222, 266];
+    const centers = tr.soloCenters || [258, 198, 282, 224, 308, 184, 250, 196, 288, 222, 266];
     trackDuration = Number((12 * bSec).toFixed(3));
     return centers.map((center, i) => {
       const time = (i + 1) * bSec;
