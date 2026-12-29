@@ -1,1386 +1,2495 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light">
-<title>Slipstream — Two-Pilot Split & Reunite Arcade Game</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Slipstream Rhythm · Co-op Music Flight</title>
 <style>
-  :root {
-    --ink:#183d35; --muted:#4e665b; --paper:#f5f2e7; --card:#fffaf0;
-    --line:#c7cec0; --jade:#287f67; --coral:#bb533e; --yellow:#f8ce76;
-    font-family:"Trebuchet MS","Microsoft YaHei",Arial,sans-serif;
-    color:var(--ink); background:var(--paper);
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --glass: rgba(12, 18, 34, 0.38);
+  --glass-strong: rgba(12, 18, 34, 0.62);
+  --glass-light: rgba(255, 255, 255, 0.14);
+  --hairline: rgba(255, 255, 255, 0.22);
+  --text: #ffffff;
+  --text-soft: rgba(255, 255, 255, 0.78);
+  --jade: #3ef0c0;
+  --jade-deep: #149e80;
+  --coral: #ff9c7e;
+  --coral-deep: #e25343;
+  --gold: #ffd97d;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+  color: var(--text);
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100%;
+  overflow: hidden; background: #14223b;
+  user-select: none; -webkit-user-select: none;
+  touch-action: manipulation;
+}
+button {
+  font: inherit; color: inherit; cursor: pointer;
+  border: 0; background: none; padding: 0;
+  transition: transform .15s cubic-bezier(.22,1,.36,1), background .2s, border-color .2s, opacity .2s, box-shadow .2s;
+}
+button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+button:disabled { opacity: .42; pointer-events: none; }
+[hidden] { display: none !important; }
+
+/* 全屏游戏视口 */
+.viewport {
+  position: relative; width: 100%; height: 100dvh; max-width: 100vw;
+  overflow: hidden; isolation: isolate;
+}
+#flight {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  display: block; z-index: 0;
+}
+
+/* 顶部极细发光进度条 */
+.top-progress {
+  position: fixed; top: var(--safe-top); left: 0; right: 0; height: 3px;
+  background: rgba(255,255,255,0.16); z-index: 6; pointer-events: none;
+}
+.top-progress b {
+  display: block; width: 100%; height: 100%;
+  background: linear-gradient(90deg, var(--jade), var(--gold));
+  transform-origin: left; box-shadow: 0 0 10px rgba(255,217,125,0.65);
+}
+.top-progress b.low { background: linear-gradient(90deg, #ff7a6b, #ffd97d); }
+
+/* 顶部悬浮极简顶栏 */
+.float-top {
+  position: fixed;
+  top: calc(var(--safe-top) + 14px);
+  left: clamp(14px, 3vw, 28px);
+  right: clamp(14px, 3vw, 28px);
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+  z-index: 5; pointer-events: none;
+}
+.float-top > * { pointer-events: auto; }
+
+.top-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.best-pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 34px; padding: 0 13px; border-radius: 99px;
+  background: var(--glass); border: 1px solid var(--hairline);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  font-size: 12px; font-weight: 600; letter-spacing: .04em;
+  color: rgba(255,255,255,0.92);
+  text-shadow: 0 1px 6px rgba(0,0,0,0.28);
+}
+.best-pill .dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--jade), var(--gold));
+  box-shadow: 0 0 8px var(--jade);
+}
+
+/* 飞行中悬浮战绩胶囊 */
+.live-hud {
+  display: flex; align-items: center; gap: 14px;
+  padding: 6px 15px; border-radius: 16px;
+  background: var(--glass); border: 1px solid var(--hairline);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 8px 28px rgba(0,0,0,0.18);
+}
+.hud-score { display: flex; align-items: baseline; gap: 7px; }
+.hud-score strong {
+  font-size: 26px; font-weight: 800; line-height: 1;
+  font-variant-numeric: tabular-nums; letter-spacing: -.03em;
+  text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+}
+.combo-tag {
+  font-size: 13px; font-weight: 800; color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+.hud-meta {
+  display: flex; align-items: center; gap: 10px;
+  padding-left: 12px; border-left: 1px solid rgba(255,255,255,0.2);
+  font-size: 12px; color: var(--text-soft); font-variant-numeric: tabular-nums;
+}
+.hud-meta b { color: #fff; font-weight: 700; }
+.hud-meta i { font-style: normal; opacity: .8; margin-left: 1px; font-size: 11px; }
+.eq-mini { display: inline-flex; align-items: flex-end; gap: 2.5px; height: 16px; }
+.eq-mini i {
+  display: block; width: 3.5px; height: 4px; border-radius: 99px;
+  background: rgba(255,255,255,0.28); transition: height .1s, background .15s;
+}
+.eq-mini i.on { background: var(--jade); box-shadow: 0 0 6px rgba(62,240,192,0.5); }
+.eq-mini i.fever { background: var(--gold); box-shadow: 0 0 8px rgba(255,217,125,0.8); }
+.eq-text { font-size: 11px; font-weight: 600; color: var(--gold); white-space: nowrap; }
+
+/* 中央过门提示 + 5颗风结珠 */
+.center-cue {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  pointer-events: none;
+}
+.cue-pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 14px; border-radius: 99px;
+  background: var(--glass); border: 1px solid var(--hairline);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  font-size: 12.5px; font-weight: 700; letter-spacing: .02em;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.16);
+}
+.gate-idx { opacity: .68; font-size: 11px; font-variant-numeric: tabular-nums; }
+#cue { display: inline-flex; align-items: center; gap: 6px; }
+#cue b {
+  display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 99px;
+  font-size: 11.5px; font-weight: 800; color: #091d19;
+}
+#cue b.jade { background: var(--jade); }
+#cue b.coral { background: var(--coral); color: #2b0d09; }
+
+.knot-orbs { display: inline-flex; gap: 6px; }
+.knot-orbs i {
+  width: 9px; height: 9px; border-radius: 50%;
+  background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.45);
+  transition: transform .25s, background .25s, box-shadow .25s;
+}
+.knot-orbs i.live { background: rgba(255,235,170,0.55); border-color: var(--gold); transform: scale(1.15); }
+.knot-orbs i.tied { background: var(--gold); border-color: #fff; box-shadow: 0 0 10px var(--gold); transform: scale(1.22); }
+.knot-orbs i.lost { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.2); }
+
+/* 右上角极简玻璃按钮 */
+.top-actions { display: flex; align-items: center; gap: 8px; }
+.icon-btn, .pill-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 36px; min-width: 36px; border-radius: 99px;
+  background: var(--glass); border: 1px solid var(--hairline);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  color: #fff; font-size: 12px; font-weight: 700;
+}
+.pill-btn { padding: 0 12px; letter-spacing: .04em; }
+.icon-btn.sm { height: 32px; min-width: 32px; font-size: 13px; }
+.icon-btn:hover, .pill-btn:hover { background: rgba(255,255,255,0.22); }
+.icon-btn:active, .pill-btn:active { transform: scale(.93); }
+#sound[aria-pressed="true"] .mute { display: none; }
+#sound[aria-pressed="false"] .waves { display: none; }
+
+/* 开屏沉浸选曲浮层 */
+.title-layer {
+  position: fixed; inset: 0; z-index: 4;
+  display: flex; align-items: center;
+  padding: calc(var(--safe-top) + 64px) clamp(20px, 6vw, 72px) calc(var(--safe-bottom) + 28px);
+  pointer-events: none;
+}
+.title-inner {
+  width: min(460px, 100%);
+  display: flex; flex-direction: column; align-items: flex-start; gap: 14px;
+  pointer-events: auto;
+}
+.title-eyebrow {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 12px; border-radius: 99px;
+  background: rgba(12, 20, 38, 0.42); border: 1px solid rgba(255,255,255,0.26);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  font-size: 11.5px; font-weight: 600; letter-spacing: .06em; color: #fff4d2;
+}
+.title-inner h1 {
+  margin: 0;
+  font-family: "Songti SC", "STSong", "Source Han Serif SC", "Noto Serif SC", Georgia, "Microsoft YaHei", serif;
+  font-size: clamp(42px, 6.4vw, 68px); line-height: 1.05;
+  font-weight: 900; letter-spacing: .08em;
+  background: linear-gradient(180deg, #ffffff 15%, #fff0cc 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 6px 22px rgba(10, 18, 36, 0.42));
+}
+.title-sub {
+  margin: -4px 0 2px; font-size: clamp(13.5px, 1.8vw, 15.5px);
+  font-weight: 500; color: rgba(255,255,255,0.9);
+  letter-spacing: .04em; text-shadow: 0 2px 12px rgba(10,18,36,0.34);
+}
+
+/* 模式切换胶囊 */
+.mode-switch {
+  display: inline-flex; padding: 3px; border-radius: 99px;
+  background: var(--glass); border: 1px solid var(--hairline);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+}
+.mode-switch button {
+  padding: 7px 18px; border-radius: 99px;
+  font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.78);
+}
+.mode-switch button[aria-pressed="true"] {
+  background: #ffffff; color: #14223b;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.18);
+}
+
+/* 3张曲目唱片色卡 */
+.song-rack {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px;
+  width: 100%; margin: 2px 0;
+}
+.song-card {
+  position: relative; overflow: hidden; min-width: 0;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 5px;
+  padding: 11px 11px; border-radius: 14px; text-align: left;
+  background: rgba(12, 19, 36, 0.44); border: 1px solid rgba(255,255,255,0.22);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+}
+.song-card:hover { background: rgba(255,255,255,0.22); transform: translateY(-2px); }
+.song-card[aria-pressed="true"] {
+  background: rgba(255,255,255,0.22);
+  border-color: rgba(255,244,210,0.88);
+  box-shadow: 0 10px 26px rgba(0,0,0,0.24), inset 0 0 0 1px rgba(255,255,255,0.3);
+}
+.song-swatch {
+  width: 100%; height: 22px; border-radius: 7px;
+  border: 1px solid rgba(255,255,255,0.32);
+  box-shadow: 0 4px 10px rgba(0,0,0,0.18);
+  flex: none;
+}
+.song-name {
+  font-size: 13px; font-weight: 700; line-height: 1.25; color: #fff;
+  width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.song-bpm { font-size: 10.5px; font-weight: 600; color: rgba(255,255,255,0.78); font-variant-numeric: tabular-nums; }
+.song-card[aria-pressed="true"] .song-bpm { color: var(--gold); }
+
+/* 主开始按钮 */
+.cta-row { display: flex; align-items: center; gap: 12px; margin-top: 4px; flex-wrap: wrap; }
+.play-cta {
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  height: 50px; padding: 0 28px; border-radius: 99px;
+  background: linear-gradient(135deg, #fffdf7 0%, #ffe6a8 100%);
+  color: #16233b; font-size: 16px; font-weight: 800; letter-spacing: .04em;
+  box-shadow: 0 10px 30px rgba(10,18,36,0.32), inset 0 1px 0 #fff;
+}
+.play-cta.sm { height: 42px; padding: 0 20px; font-size: 14px; }
+.play-cta:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(10,18,36,0.38); }
+.play-cta:active { transform: scale(.96); }
+.play-cta svg { width: 14px; height: 14px; }
+
+.best-chip {
+  font-size: 12.5px; font-weight: 600; color: rgba(255,255,255,0.88);
+  padding: 7px 14px; border-radius: 99px;
+  background: var(--glass); border: 1px solid rgba(255,255,255,0.18);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+}
+.tiny-guide {
+  margin: 0; font-size: 12px; color: rgba(255,255,255,0.74);
+  letter-spacing: .03em; text-shadow: 0 1px 8px rgba(0,0,0,0.35);
+}
+
+/* 倒计时大字 */
+#countdown {
+  position: fixed; inset: 0; z-index: 4;
+  display: grid; place-items: center; pointer-events: none;
+  font-size: clamp(78px, 16vw, 138px); font-weight: 900; line-height: 1;
+  color: #fffaf0;
+  text-shadow: 0 12px 40px rgba(10,18,36,0.45), 0 0 36px rgba(255,217,125,0.55);
+}
+
+/* 底部透明悬浮双翼触控区（飞行中显示，开屏隐藏以保持画面纯净） */
+.wing-dock {
+  position: fixed;
+  left: clamp(14px, 3vw, 28px);
+  right: clamp(14px, 3vw, 28px);
+  bottom: calc(var(--safe-bottom) + 16px);
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  z-index: 4; pointer-events: none;
+  transition: opacity .25s;
+}
+.viewport[data-phase="ready"] .wing-dock,
+.viewport[data-phase="ended"] .wing-dock { opacity: 0; pointer-events: none; }
+
+.dock-cue {
+  margin: 0; padding: 4px 12px; border-radius: 99px;
+  background: rgba(12,18,34,0.34); border: 1px solid rgba(255,255,255,0.15);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  font-size: 11.5px; font-weight: 600; color: rgba(255,255,255,0.88);
+  text-align: center;
+}
+.wing-pads {
+  display: flex; justify-content: space-between; gap: 14px;
+  width: 100%; pointer-events: auto;
+}
+.wing-pad {
+  display: inline-flex; align-items: center; gap: 9px;
+  height: 46px; padding: 0 16px; border-radius: 14px;
+  background: var(--glass); border: 1px solid rgba(255,255,255,0.24);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  color: #fff; font-size: 13.5px; font-weight: 700;
+  touch-action: none;
+}
+.wing-pad kbd {
+  display: grid; place-items: center;
+  min-width: 26px; height: 26px; padding: 0 6px; border-radius: 8px;
+  font: 800 12px inherit; color: #0c1f1c; background: var(--jade);
+}
+.wing-pad.coral kbd { background: var(--coral); color: #2b0d09; }
+.wing-pad .wing-state { font-size: 11.5px; opacity: .76; font-weight: 500; }
+.wing-pad.jade.active {
+  background: rgba(62, 240, 192, 0.32); border-color: var(--jade);
+  box-shadow: 0 0 24px rgba(62, 240, 192, 0.35); transform: scale(.97);
+}
+.wing-pad.coral.active {
+  background: rgba(255, 156, 126, 0.34); border-color: var(--coral);
+  box-shadow: 0 0 24px rgba(255, 156, 126, 0.38); transform: scale(.97);
+}
+
+/* 玻璃拟态弹窗（暂停、结算、战绩海报、榜单） */
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 10;
+  display: grid; place-items: center; padding: 16px;
+  background: rgba(8, 13, 28, 0.56);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.glass-card {
+  width: min(420px, 100%); max-height: 90dvh; overflow: auto;
+  padding: 22px 22px 20px; border-radius: 22px;
+  background: linear-gradient(160deg, rgba(28, 38, 66, 0.86), rgba(14, 20, 38, 0.92));
+  border: 1px solid rgba(255,255,255,0.22);
+  box-shadow: 0 24px 64px rgba(0,0,0,0.48), inset 0 1px 0 rgba(255,255,255,0.2);
+  color: #fff; text-align: center;
+}
+.eyebrow-sm { margin: 0 0 4px; font-size: 12px; color: var(--gold); font-weight: 600; }
+.pause-card h2 { margin: 0 0 18px; font-size: 24px; font-weight: 800; }
+
+/* 结算卡排版 */
+.res-top { display: flex; align-items: center; gap: 15px; text-align: left; margin-bottom: 14px; }
+.grade-orb {
+  width: 68px; height: 68px; border-radius: 20px; flex: none;
+  display: grid; place-items: center;
+  font-size: 32px; font-weight: 900; letter-spacing: -.04em;
+  background: rgba(255,255,255,0.12); border: 1.5px solid rgba(255,255,255,0.35);
+}
+.grade-orb.sp {
+  background: linear-gradient(135deg, #fff1ba, #f2b741);
+  color: #1a2136; border-color: #fff9df;
+  box-shadow: 0 8px 26px rgba(242, 183, 65, 0.45);
+}
+.grade-orb.s { background: linear-gradient(135deg, #5ef5cc, #17a387); color: #0b241f; border-color: #caffef; }
+.grade-orb.a { background: linear-gradient(135deg, #7cc7ff, #3879d9); color: #fff; }
+.res-meta p { margin: 0; font-size: 11.5px; color: rgba(255,255,255,0.68); font-weight: 600; }
+.res-meta h2 { margin: 2px 0 3px; font-size: 21px; font-weight: 800; line-height: 1.2; }
+.res-sync { font-size: 12.5px; font-weight: 700; color: var(--gold); }
+
+.res-score-block {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 14px; border-radius: 16px; margin-bottom: 12px;
+  background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12);
+}
+.res-score {
+  margin: 0; font-size: 40px; font-weight: 900; line-height: 1;
+  font-variant-numeric: tabular-nums; letter-spacing: -.04em;
+  background: linear-gradient(180deg, #ffffff, #d9f6ff);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.res-pills { display: flex; gap: 7px; }
+.rp {
+  min-width: 52px; padding: 6px 8px; border-radius: 10px;
+  background: rgba(255,255,255,0.08); text-align: center;
+}
+.rp span { display: block; font-size: 10px; opacity: .72; font-weight: 600; }
+.rp strong { font-size: 15px; font-variant-numeric: tabular-nums; }
+.rp.pf strong { color: var(--gold); }
+.rp.gr strong { color: var(--jade); }
+.rp.ms strong { color: var(--coral); }
+
+.res-recap { display: flex; justify-content: center; gap: 6px; margin: 10px 0 8px; }
+.res-recap span {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 4px;
+  border-radius: 7px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);
+}
+.res-recap span.tied { background: rgba(255,217,125,0.2); border-color: var(--gold); }
+.res-recap i { width: 8px; height: 8px; border-radius: 2px; background: rgba(255,255,255,0.2); }
+.res-recap i.jade { background: var(--jade); }
+.res-recap i.coral { background: var(--coral); }
+
+.res-summary { margin: 6px 0 16px; font-size: 12px; line-height: 1.55; color: rgba(255,255,255,0.74); white-space: pre-line; }
+
+.action-row { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.glass-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 42px; padding: 0 18px; border-radius: 99px;
+  background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.26);
+  font-size: 13.5px; font-weight: 700; color: #fff;
+}
+.glass-btn:hover { background: rgba(255,255,255,0.22); }
+.glass-btn.accent { background: rgba(255,156,126,0.24); border-color: var(--coral); color: #ffe7df; }
+
+.action-sub {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  margin-top: 14px; font-size: 12.5px;
+}
+.link-btn { color: rgba(255,255,255,0.8); font-weight: 600; padding: 4px 2px; }
+.link-btn:hover { color: var(--gold); }
+.sep { opacity: .35; }
+
+/* 海报与榜单卡 */
+.sheet-card { width: min(400px, 100%); text-align: left; }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.sheet-head h2 { margin: 0; font-size: 19px; font-weight: 800; }
+#ticket-image { display: block; width: 100%; border-radius: 14px; border: 1px solid rgba(255,255,255,0.18); box-shadow: 0 12px 30px rgba(0,0,0,0.35); }
+.ticket-copy { font-size: 12px; color: rgba(255,255,255,0.85); margin: 10px 0 4px; background: rgba(255,255,255,0.08); padding: 8px 10px; border-radius: 10px; }
+.sheet-btns { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 6px; }
+.sheet-btns > button { flex: 1; min-width: 100px; }
+.sheet-status { margin: 6px 0 2px; font-size: 12px; color: var(--jade); font-weight: 600; min-height: 16px; }
+.sheet-foot { margin: 4px 0 0; font-size: 12px; color: rgba(255,255,255,0.65); }
+
+.board-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px; }
+.board-cols h3 { margin: 0 0 8px; font-size: 13px; color: var(--gold); }
+.board-cols ol { margin: 0; padding-left: 20px; }
+.board-cols li { padding: 5px 0; font-variant-numeric: tabular-nums; border-bottom: 1px solid rgba(255,255,255,0.12); font-size: 14px; }
+.board-cols p { margin: 0; font-size: 12.5px; opacity: .65; }
+
+/* 移动端竖屏专属优化（抖音 / 小红书沉浸原生 App 手感） */
+@media (max-width: 680px) {
+  .float-top {
+    top: calc(var(--safe-top) + 10px);
+    left: 12px; right: 12px;
+    flex-wrap: wrap;
   }
-  * { box-sizing:border-box; }
-  body { margin:0; min-width:290px; }
-  button { font:inherit; color:inherit; cursor:pointer; touch-action:manipulation; }
-  button:focus-visible { outline:3px solid #9a4532; outline-offset:4px; }
-  button:disabled { opacity:.52; cursor:default; }
-  [hidden] { display:none !important; }
-  .shell { width:min(clamp(1140px,86vw,2700px),calc(100% - 64px)); margin:auto; }
-  .masthead { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:64px; border-bottom:1px solid var(--line); }
-  .mark { display:flex; align-items:center; gap:9px; font-size:14px; font-weight:bold; letter-spacing:.035em; white-space:nowrap; }
-  .mark svg { width:32px; height:32px; }
-  .nav { display:flex; gap:7px; }
-  .nav button,.board-close { background:transparent; border:1px solid var(--line); border-radius:6px; padding:7px 12px; font-size:13px; font-weight:bold; min-height:36px; white-space:nowrap; }
-  .nav button:hover,.board-close:hover { background:var(--card); }
-  .intro { display:flex; align-items:flex-end; justify-content:space-between; gap:18px 32px; margin:27px 0 20px; }
-  .title h1 { margin:0; font-size:clamp(40px,6.1vw,80px); line-height:1; letter-spacing:-.06em; font-family:Georgia,"Songti SC",SimSun,serif; font-weight:bold; }
-  .title h1.en { font-style:italic; }
-  .title h1.zh { letter-spacing:-.08em; }
-  .subline { display:flex; flex-wrap:wrap; gap:4px 12px; align-items:center; margin:11px 0 0; font-size:13px; color:var(--muted); }
-  #alt-title { font-family:Georgia,"Songti SC",SimSun,serif; font-weight:bold; font-size:18px; color:var(--ink); }
-  :lang(zh-CN) #alt-title { font-style:italic; }
-  .subline .divider { height:1px; width:18px; background:var(--line); }
-  .mode-block { display:grid; gap:6px; justify-items:end; padding-bottom:2px; }
-  .mode { display:flex; padding:3px; border-radius:7px; border:1px solid var(--line); }
-  .mode button { border:0; background:transparent; border-radius:4px; padding:7px 15px; min-height:35px; font-size:13px; font-weight:bold; white-space:nowrap; }
-  .mode button[aria-pressed="true"] { background:var(--ink); color:#fffaf0; opacity:1; }
-  #mode-hint { margin:0; font-size:12px; color:var(--muted); text-align:right; }
-  .game { border:1px solid #364f43; border-radius:11px; overflow:hidden; background:var(--card); box-shadow:0 8px 0 #e7e9dc; }
-  .hud { display:grid; grid-template-columns:auto auto auto 1fr auto; align-items:center; min-height:62px; padding:0 19px; }
-  .readout { min-width:100px; border-right:1px solid var(--line); display:grid; gap:3px; padding:0 18px; }
-  .readout:first-child { padding-left:0; min-width:83px; }
-  .readout span { color:var(--muted); font-size:11px; font-weight:bold; letter-spacing:.045em; white-space:nowrap; }
-  .readout strong { font-size:23px; line-height:1; font-variant-numeric:tabular-nums; }
-  .readout strong i { font-size:13px; font-style:normal; margin-left:2px; }
-  .timer-track { height:4px; background:#dbe2d4; margin:0 20px; border-radius:6px; overflow:hidden; }
-  .timer-track b { display:block; width:100%; height:100%; background:var(--jade); transform-origin:left; }
-  .timer-track b.low { background:var(--coral); }
-  .hud-action { background:none; border:0; color:var(--muted); font-size:12px; font-weight:bold; min-height:36px; padding:0 0 0 5px; white-space:nowrap; }
-  .hud-action:hover { color:var(--ink); text-decoration:underline; }
-  .stage { position:relative; height:clamp(378px, 40vw, 458px); isolation:isolate; background:#caddc9; }
-  canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
-  .launch { position:absolute; inset:0; display:grid; align-items:center; padding:0 clamp(20px,5.5vw,72px); pointer-events:none; }
-  .brief { width:min(345px,54%); padding:19px 18px 20px 0; }
-  .brief .ornament { display:block; width:44px; height:4px; margin-bottom:12px; background:var(--ink); border-radius:9px; }
-  .brief h2 { font-family:Georgia,"Songti SC",SimSun,serif; font-size:clamp(27px, 4vw, 47px); letter-spacing:-.055em; line-height:1.02; margin:0 0 10px; }
-  .brief p { font-size:14px; font-weight:bold; line-height:1.55; max-width:33ch; margin:0 0 20px; }
-  .launch-button { display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:46px; border:1px solid var(--ink); border-radius:5px; padding:0 16px; background:var(--yellow); font-weight:bold; box-shadow:0 3px 0 var(--ink); pointer-events:auto; }
-  .launch-button:hover { background:#ffda94; }
-  .launch-button:active { transform:translateY(2px); box-shadow:0 1px 0 var(--ink); }
-  .launch-button svg { width:13px; height:13px; }
-  .key-help { margin-left:9px; font-size:11px; font-weight:bold; white-space:nowrap; }
-  .finish { position:absolute; inset:0; display:grid; place-items:center; background:#16392a45; padding:18px; }
-  .result { width:min(385px,100%); text-align:center; background:var(--card); padding:25px 23px; border:1px solid var(--ink); border-radius:10px; box-shadow:0 8px 0 #183d3533; }
-  .result h2 { margin:0; font:700 35px/1.05 Georgia,"Songti SC",SimSun,serif; }
-  .final-score { color:var(--jade); margin:14px 0 1px; font-size:clamp(45px,9vw,70px); line-height:1; letter-spacing:-.06em; font-weight:bold; }
-  #result-summary { margin:5px 0 17px; color:var(--muted); font-size:13px; }
-  .flight-controls { min-height:77px; display:flex; justify-content:space-between; gap:10px; align-items:center; padding:9px 19px; }
-  .control-hint { margin:0; font-size:13px; line-height:1.35; color:var(--muted); }
-  .pads { display:flex; gap:7px; }
-  .pad { display:flex; align-items:center; gap:8px; background:#ebf1e6; border:1px solid #a7b6a7; border-bottom:3px solid #85a28f; border-radius:6px; padding:5px 9px 5px 7px; color:var(--ink); font-size:12px; font-weight:bold; min-height:42px; user-select:none; -webkit-user-select:none; touch-action:none; }
-  .pad.orange { background:#f9ebe0; border-color:#d6b7a5; border-bottom-color:#c8917a; }
-  .pad.active { transform:translateY(1px); border-bottom-width:1px; background:#c4ddca; }
-  .pad.orange.active { background:#f5cdb8; }
-  kbd { display:grid; place-items:center; min-width:24px; height:24px; padding:0 5px; background:#fffaf0; border:1px solid #768b78; border-radius:3px; font:700 12px "Trebuchet MS",Arial,sans-serif; }
-  .pad.orange kbd { border-color:#ad8577; }
-  .plane-symbol { width:14px; height:12px; flex:none; }
-  .site-foot { display:flex; justify-content:space-between; gap:13px; padding:17px 0 15px; color:var(--muted); font-size:12px; }
-  .site-foot span:last-child { text-align:right; }
-  .sheet { max-height:95dvh; overflow:auto; width:min(470px,calc(100vw - 32px)); padding:22px; border:1px solid var(--ink); border-radius:10px; color:var(--ink); background:var(--card); box-shadow:0 10px 35px #19392e26; }
-  #overlay { position:fixed; inset:0; z-index:3; display:grid; place-items:center; background:#173b326d; overscroll-behavior:contain; }
-  .board-head { display:flex; align-items:center; gap:10px; justify-content:space-between; }
-  .board-head h2 { font:700 27px Georgia,"Songti SC",SimSun,serif; margin:0; }
-  .board-description { color:var(--muted); font-size:13px; }
-  .board-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
-  .board-grid h3 { font-size:14px; margin:7px 0 5px; }
-  .board-grid ol { margin:0; padding-left:28px; }
-  .board-grid li { padding:5px 0; font-variant-numeric:tabular-nums; border-bottom:1px solid var(--line); }
-  .board-grid p { font-size:13px; color:var(--muted); }
-  @media (min-width:651px) and (max-height:820px) {
-    .masthead { min-height:54px; }
-    .intro { margin:20px 0 15px; }
-    .title h1 { font-size:clamp(46px,8.2vh,68px); }
-    .hud { min-height:54px; }
-    .stage { height:clamp(275px,calc(100vh - 348px),458px); }
-    .flight-controls { min-height:63px; }
-    .site-foot { padding:12px 0; }
+  .live-hud { padding: 5px 11px; gap: 9px; }
+  .hud-score strong { font-size: 21px; }
+  .hud-meta { gap: 7px; padding-left: 9px; }
+  .eq-text { display: none; }
+  .center-cue {
+    order: 3; width: 100%; flex-direction: row;
+    justify-content: center; gap: 10px; margin-top: 2px;
   }
-  @media (max-width:650px) {
-    .shell { width:calc(100% - 28px); }
-    .masthead { min-height:56px; }
-    .mark { gap:5px; font-size:11px; }
-    .mark svg { width:23px; height:23px; }
-    .nav { gap:4px; }
-    .nav button { padding:5px 7px; font-size:11px; }
-    .intro { margin:21px 0 14px; align-items:flex-start; gap:10px; }
-    .title h1 { font-size:clamp(32px,10.2vw,60px); }
-    .subline { margin-top:7px; gap:4px 7px; font-size:11px; }
-    #alt-title { font-size:14px; }
-    .subline .divider { display:none; }
-    .mode button { font-size:11px; min-height:31px; padding:5px 8px; }
-    #mode-hint { display:none; }
-    .hud { min-height:52px; padding:0 10px; }
-    .readout { min-width:0; padding:0 9px; }
-    .readout:first-child { min-width:45px; }
-    .readout span { font-size:10px; }
-    .readout strong { font-size:19px; }
-    .timer-track { margin:0 9px; }
-    .hud-action { font-size:10px; padding:0; }
-    .stage { height:clamp(306px,80vw,400px); }
-    .launch { align-items:start; padding:24px 17px; }
-    .brief { width:min(220px,71%); padding:0; }
-    .brief .ornament { margin-bottom:9px; }
-    .brief h2 { font-size:clamp(25px,7vw,38px); margin-bottom:7px; }
-    .brief p { display:table; font-size:12px; margin:0 0 13px; }
-    .key-help { display:none; }
-    .launch-button { min-height:40px; }
-    .flight-controls { min-height:70px; flex-wrap:wrap; justify-content:center; gap:7px; padding:8px 7px; }
-    .control-hint { text-align:center; font-size:11px; flex:1 0 100%; }
-    .pads { flex:1; }
-    .pad { flex:1; justify-content:center; }
-    .site-foot { font-size:10px; }
+  .title-layer {
+    align-items: flex-end;
+    padding: calc(var(--safe-top) + 52px) 14px calc(var(--safe-bottom) + 20px);
   }
-  @media (max-width:360px) {
-    .shell { width:calc(100% - 18px); }
-    .mark { letter-spacing:0; }
-    .mode button { padding-inline:6px; }
-    .subline span:last-child { flex:1 0 100%; }
+  .title-inner {
+    width: 100%; max-width: 100%; min-width: 0;
+    padding: 16px 14px 15px; border-radius: 22px;
+    background: linear-gradient(180deg, rgba(14,22,42,0.42), rgba(10,16,32,0.72));
+    border: 1px solid rgba(255,255,255,0.22);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    gap: 10px;
   }
-  #sound { display:grid; place-items:center; padding-inline:8px; }
-  #sound[aria-pressed="true"] .mute, #sound[aria-pressed="false"] .waves { display:none; }
-  .brief p { max-width:37ch; }
-  @media (min-width:920px) {
-    .brief { width:min(472px,53%); }
+  .title-inner h1 { font-size: clamp(30px, 8.8vw, 42px); }
+  .title-sub { font-size: 12.5px; }
+  .song-rack { gap: 6px; }
+  .song-card { padding: 8px 8px; border-radius: 12px; gap: 4px; }
+  .song-swatch { height: 16px; border-radius: 5px; }
+  .song-name { font-size: 11.5px; }
+  .song-bpm { font-size: 10px; }
+  .play-cta { width: 100%; height: 46px; font-size: 15px; }
+  .cta-row { width: 100%; }
+  .tiny-guide { font-size: 11px; width: 100%; text-align: center; }
+
+  .wing-dock { left: 10px; right: 10px; bottom: calc(var(--safe-bottom) + 10px); gap: 6px; }
+  .wing-pads { gap: 10px; }
+  .wing-pad {
+    flex: 1; height: clamp(76px, 12.5dvh, 108px);
+    flex-direction: column; justify-content: center; gap: 4px;
+    border-radius: 18px; background: rgba(12,18,34,0.36);
   }
-  @media (min-width:1200px) and (min-height:850px) {
-    .stage { height:clamp(440px,min(36vw,calc(100vh - 422px)),960px); }
-    .brief { width:min(570px,50%); }
-    .brief h2 { font-size:clamp(46px,3.1vw,66px); }
-    .brief p { font-size:clamp(15px,1vw,20px); }
-    .next, .knots, .control-hint { font-size:15px; }
-    .route-strip { top:19px; left:22px; right:22px; }
-  }
-  @media (max-width:360px) {
-    .masthead { gap:3px; } .mark { font-size:10px; gap:3px; } .nav { gap:3px; }
-    .nav button { font-size:10px; padding-inline:5px; }
-    .launch { padding:17px 13px; } .brief h2 { font-size:21px; }
-  }
-  .brief .ornament { width:53px; background:linear-gradient(90deg,var(--jade) 47%,transparent 47% 53%,var(--coral) 53%); }
-  .route-strip { position:absolute; top:13px; left:14px; right:14px; display:flex; align-items:center; justify-content:space-between; pointer-events:none; gap:4px; }
-  .next,.knots { display:flex; align-items:center; gap:7px; color:var(--ink); background:#fffbedf5; border-radius:6px; padding:6px 10px; box-shadow:0 2px 0 #16392a24; font-weight:700; font-size:13px; }
-  .next #gate-num { color:#536b5d; font-variant-numeric:tabular-nums; padding-right:8px; border-right:1px solid #bccbbd; font-size:12px; }
-  .next #cue { display:flex; align-items:center; gap:5px; }
-  #cue b { padding:2px 7px; border-radius:4px; color:var(--card); background:#18654f; }
-  #cue b+b { background:#a14330; }
-  .knots { background:#163d35ed; color:var(--card); min-height:32px; }
-  #threads { display:flex; align-items:center; gap:7px; margin:0 4px 0 2px; }
-  #threads i { width:11px; height:11px; border-radius:3px; border:1.5px solid #f9f0d998; transform:rotate(45deg); }
-  #threads i.tied { border-color:#fff6ce; background:var(--yellow); box-shadow:inset 0 0 0 2px #775529; }
-  #threads i.lost { border:0; background:linear-gradient(45deg,transparent 42%,#d7dfcc96 43% 57%,transparent 58%); }
-  #threads i.live { border-color:var(--yellow); box-shadow:0 0 0 2px #f8ce7640; }
-  #knot-count { font-variant-numeric:tabular-nums; }
-  .result { width:min(434px,100%); padding:19px 20px 22px; }
-  #result-route { color:var(--muted); font-size:12px; font-weight:bold; margin:0 0 8px; }
-  #recap { display:flex; gap:5px; justify-content:center; margin:10px 0 6px; }
-  #recap span { display:grid; grid-template-columns:repeat(2,1fr); gap:2px; width:46px; background:#e2e5d9; border-radius:4px; padding:4px; }
-  #recap i { height:5px; background:#bbc5ba; border-radius:2px; }
-  #recap i.jade { background:#24755b; } #recap i.coral { background:#c5553d; }
-  #recap span.tied { background:#ffe6ac; box-shadow:0 0 0 1px #d8a03c; }
-  #result-summary { white-space:pre-line; line-height:1.5; margin:6px 0 15px; }
-  #reroute { border:1px solid var(--line); background:none; border-radius:5px; min-height:46px; margin-left:7px; font-size:14px; padding:0 12px; font-weight:bold; }
-  #reroute:hover { background:#eeecdb; }
-  @media (max-height:700px), (max-width:650px) {
-    .finish { padding:6px; } .result { padding:11px 8px 15px; } .result h2 { font-size:26px; }
-    .final-score { font-size:40px; margin:6px 0 0; } #result-summary { font-size:12px; margin:4px 0 10px; }
-    #reroute { min-height:40px; font-size:12px; padding:0 8px; margin-left:3px; }
-    .result .launch-button { min-height:40px; font-size:14px; padding:0 10px; }
-  }
-  @media (max-width:650px) {
-    #sound { padding-inline:4px; } .route-strip { top:7px; left:6px; right:6px; }
-    .knots,.next { min-height:28px; padding:4px 6px; font-size:11px; gap:4px; }
-    .next #gate-num { font-size:10px; padding-right:4px; } #cue b { padding:1px 4px; }
-    #threads { gap:5px; } #threads i { width:8px; height:8px; }
-    #knot-name { display:none; } .brief { width:min(257px,78%); } .brief p { line-height:1.4; }
-  }
-  #itinerary { display:flex; align-items:center; gap:15px; padding:0 18px; height:54px; font-size:14px; font-weight:bold; }
-  .stitch { border-top:1px dashed #97ad9d; flex:1; }
-  #choose-route,.plain { border:0; background:transparent; min-height:40px; padding:0 6px; font-weight:bold; color:#245748; font-size:14px; }
-  #choose-route span:last-child { font-size:19px; vertical-align:middle; }
-  #choose-route:hover,.plain:hover { text-decoration:underline; }
-  .hud { grid-template-columns:auto auto auto 1fr auto; }
-  .game { position:relative; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
-  #stage:focus { outline:none; }
-  #flight,.pad,.flight-controls { touch-action:none; }
-  #countdown { position:absolute; left:50%; top:48%; transform:translate(-50%,-50%); width:88px; height:88px; display:grid; place-items:center; border-radius:50%; font:bold 58px/1 Georgia,serif; color:#fff7d9; background:#163f36ed; box-shadow:0 0 0 4px #ffedba,0 5px 0 4px #183d3540; pointer-events:none; }
-  #break h2 { margin-bottom:20px; flex:0 0 100%; }
-  #break .result { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:2px 9px; }
-  #rating { font-size:15px; font-weight:bold; color:#a34729; margin-top:5px; }
-  .result-links { display:flex; justify-content:center; gap:15px; margin-top:9px; }
-  #ticket { width:min(400px,94vw); max-height:95dvh; padding:14px; text-align:center; }
-  #ticket h2 { font-size:22px; }
-  #ticket p { font-size:13px; line-height:1.4; margin:9px 0; }
-  #ticket-copy { overflow-wrap:anywhere; user-select:all; }
-  #ticket-image { display:block; width:auto; height:auto; max-width:100%; max-height:60dvh; margin:12px auto 0; border-radius:6px; }
-  .move { display:none; }
-  .game[data-phase="ended"] .finish { overflow:auto; place-items:safe center; }
-  .game[data-phase="ended"] .stage { min-height:384px; }
-  .game[data-phase="ended"] .flight-controls { display:none; }
-  @media (max-width:650px), (pointer:coarse), (max-height:540px) and (max-width:1100px) {
-    body { padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); overscroll-behavior:none; }
-    .shell { width:calc(100% - 22px); }
-    .masthead { min-height:48px; } .intro { margin:12px 0; align-items:center; }
-    .mark { letter-spacing:0; } .nav button { min-height:36px; }
-    .title h1 { font-size:clamp(31px,9.2vw,48px); } .subline { margin-top:5px; }
-    .mode button { min-height:36px; padding:6px 11px; font-size:13px; }
-    .key-help,#mode-hint { display:none; }
-    .hud,#itinerary { min-height:46px; height:46px; font-size:13px; padding:0 12px; }
-    #choose-route,.hud-action { min-height:42px; font-size:13px; }
-    .stage { height:clamp(290px,min(calc(100svh - 342px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),118vw),550px); }
-    .game[data-phase="ended"] .stage { min-height:340px; }
-    .launch { padding:clamp(16px,5vw,26px); align-items:start; }
-    .brief { width:min(255px,79%); padding:0; }
-    .brief h2 { font-size:clamp(22px,6.8vw,32px); margin-bottom:8px; }
-    .brief p { font-size:13px; line-height:1.45; margin:0 0 12px; text-wrap:pretty; }
-    .launch-button { min-height:43px; }
-    .flight-controls { padding:5px 8px 10px; display:grid; grid-template-columns:100%; gap:3px; }
-    .control-hint { min-height:32px; font-size:12px; line-height:1.3; display:grid; place-items:center; text-align:center; }
-    .pads { gap:8px; }
-    .pad,.pad.orange { position:relative; display:grid; grid-template-columns:auto auto; place-content:center; justify-items:center; align-items:center; gap:7px 8px; height:clamp(92px,13svh,135px); padding:5px; font-size:17px; border:1px solid #103c33; border-bottom:6px solid #113f32; background:#206c55; color:#fffcef; border-radius:10px; flex:1; }
-    .pad.orange { background:#b6432c; border-color:#7b301e; }
-    .pad.active { transform:translateY(3px); background:#13523e; border-bottom-width:2px; box-shadow:inset 0 0 0 3px #ffe199; }
-    .pad.orange.active { background:#90301e; }
-    .pad .plane-symbol { display:none; }
-    .pad kbd { background:#fff8db; color:#185943; border:0; border-radius:50%; width:26px; height:26px; font-size:15px; }
-    .pad.orange kbd { color:#a33622; }
-    .pads:has(#pad-b[hidden]) kbd { width:auto; border-radius:6px; padding-inline:9px; white-space:nowrap; }
-    .move { display:block; grid-column:1/-1; font-size:13px; color:#ffedbf; }
-    .site-foot { padding:11px 1px 6px; gap:6px; font-size:11px; } .site-foot span:last-child { flex:none; }
-    .result-links { margin-top:4px; }
-    .game[data-phase="ended"] .hud { display:none; }
-  }
-  @media (max-width:650px) and (max-height:680px) {
-    .shell { width:calc(100% - 14px); } .masthead { min-height:40px; } .intro { margin:6px 0; }
-    .subline,.site-foot,.brief .ornament { display:none; } .title h1 { font-size:28px; }
-    .stage { height:clamp(248px,calc(100svh - 271px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),395px); }
-    .launch { padding:13px; } .brief { width:75%; } .brief h2 { font-size:21px; }
-    .brief p { font-size:12px; margin-bottom:7px; } .pad,.pad.orange { height:clamp(76px,13svh,90px); }
-    .control-hint { font-size:11px; min-height:28px; } .flight-controls { padding:3px 6px 7px; }
-  }
-  @media (min-width:560px) and (max-width:1100px) and (max-height:540px) {
-    .shell { width:calc(100% - 14px); } .masthead { height:44px; min-height:0; border:none; }
-    .mark { font-size:12px; } .mark svg { width:24px; } .nav button { padding:4px 7px; font-size:11px; }
-    .title,.site-foot { display:none; } .intro { position:absolute; top:calc(1px + env(safe-area-inset-top)); left:45%; transform:translateX(-50%); margin:0; }
-    .mode button { font-size:12px; min-height:32px; }
-    .game { --rail:clamp(80px,14vw,140px); padding:0 var(--rail); }
-    .stage { height:calc(100svh - 91px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height:170px; }
-    .hud,#itinerary { height:40px; min-height:40px; }
-    .readout { min-width:0; padding:0 6px; display:flex; align-items:center; gap:5px; }
-    .readout strong { font-size:17px; } .readout span { font-size:10px; }
-    .readout:first-child { min-width:0; } .timer-track { margin-inline:5px; }
-    .launch { padding:0 14px; align-items:center; } .brief { width:52%; } .brief .ornament { display:none; }
-    .brief h2 { font-size:22px; } .brief p { font-size:12px; margin-bottom:10px; }
-    .flight-controls,.pads { display:contents; } .control-hint { display:none; }
-    .pad,.pad.orange { position:absolute; z-index:1; top:0; bottom:0; width:var(--rail); height:auto; border:0; border-radius:0; grid-template-columns:1fr; font-size:15px; }
-    .pad.active { transform:none; } #pad-a { left:0; } #pad-b { right:0; }
-    .game:has(#pad-b[hidden]) { padding-left:0; } .game:has(#pad-b[hidden]) #pad-a { left:auto; right:0; }
-    .game[data-phase="ended"] { padding:0; } .game[data-phase="ended"] .stage { min-height:0; height:calc(100svh - 51px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
-    #ticket:not([hidden]) { width:min(94vw,650px); display:grid; grid-template-columns:minmax(0,42%) 1fr; align-items:center; column-gap:16px; }
-    #ticket-image { grid-column:1; grid-row:1/4; margin:auto; max-height:calc(95dvh - 34px); }
-    #ticket .board-head,#ticket p { grid-column:2; }
-    #ticket h2 { font-size:18px; } #ticket p { margin:4px 0; }
-    .result { padding:9px; } .result h2 { font-size:22px; } .result-links { margin-top:0; }
-    #result-route,#recap,#result-summary { margin:2px 0; } .final-score { font-size:31px; margin-top:2px; } #rating { margin-top:1px; }
-  }
-  @media (prefers-reduced-motion:reduce) { *, *::before, *::after { scroll-behavior:auto !important; } }
+  .wing-pad .wing-state { font-size: 11px; }
+  .res-score-block { flex-direction: column; align-items: stretch; text-align: center; }
+  .res-pills { justify-content: center; }
+}
+
 </style>
-<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute"><symbol id="plane-icon" viewBox="0 0 20 16"><path fill="currentColor" d="M1 1 19 7 5 15l2-7z"/><path d="m7 8 11-1" fill="none" stroke="#fffaf0" stroke-width="1"/></symbol><symbol id="play-icon" viewBox="0 0 16 16"><path fill="currentColor" d="M4 2.3 13 8l-9 5.7z"/></symbol></svg>
-<header class="masthead shell">
-  <div class="mark"><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="#183d35"/><path d="M5 15 26 8 18 25l-3-9z" fill="#f8ce76"/><path d="m15 16 11-8" stroke="#183d35"/><path d="M6 22h5m-2 4h4" stroke="#fffaf0" stroke-linecap="round"/></svg><span id="brand">岭翼飞行社</span></div>
-  <nav class="nav" aria-label="飞行选项" id="game-nav">
-    <button id="sound" type="button" aria-pressed="true" aria-label="音效"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="waves" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path class="mute" d="m16 9 6 6m0-6-6 6"/></svg></button>
-    <button id="board-button" type="button" data-t="board">本地榜</button><button id="language" type="button" lang="en">English</button>
-  </nav>
-</header>
-<main class="shell">
-  <section class="intro" aria-labelledby="title">
-    <div class="title"><h1 id="title" class="zh">风洞接力</h1><p class="subline"><span id="alt-title">Slipstream</span><span class="divider" aria-hidden="true"></span><span data-t="subtitle">30 秒默契挑战</span></p></div>
-    <div class="mode-block"><div class="mode" role="group" aria-label="飞行模式" id="mode-group"><button id="duo" type="button" aria-pressed="true" data-t="duo">双人</button><button id="solo" type="button" aria-pressed="false" data-t="solo">单人</button></div><p id="mode-hint">每人控制一架滑翔机</p></div>
+</head>
+<body>
+<div class="viewport" id="game" data-phase="ready" data-theme="0">
+  <!-- 全屏实时渲染天空与纸飞机世界 -->
+  <canvas id="flight" aria-hidden="true"></canvas>
+
+  <!-- 顶部细光进度条（仅飞行时显示） -->
+  <div class="top-progress" id="top-progress" hidden aria-hidden="true"><b id="time-bar"></b></div>
+
+  <!-- 顶部悬浮极简顶栏 -->
+  <header class="float-top">
+    <div class="top-left">
+      <div class="best-pill" id="best-pill">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="best">最高分 0</span>
+      </div>
+      <div class="live-hud" id="hud" hidden>
+        <div class="hud-score">
+          <strong id="score">0</strong>
+          <span class="combo-tag" id="combo">×0</span>
+        </div>
+        <div class="hud-meta">
+          <span><b id="time-value">26</b><i data-t="secUnit">秒</i></span>
+          <span><b id="acc-value">100%</b></span>
+          <span class="eq-mini" id="eq-bars" title="连击解锁多轨配乐"><i></i><i></i><i></i><i></i></span>
+          <span class="eq-text" id="eq-label">基础鼓点</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 中央风结进度与过门提示（仅双人飞行时悬浮显示） -->
+    <div class="center-cue" id="route-strip" hidden>
+      <div class="cue-pill">
+        <span class="gate-idx" id="gate-num">1/11</span>
+        <span id="cue" aria-live="polite"></span>
+      </div>
+      <div class="knot-orbs" id="threads" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <span class="knot-num" id="knot-count" hidden>0/5</span>
+    </div>
+
+    <!-- 右上角极简玻璃图标按钮 -->
+    <nav class="top-actions" aria-label="游戏选项">
+      <button id="sound" class="icon-btn" type="button" aria-pressed="true" aria-label="音效">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M11 5 6 9H2v6h4l5 4V5z"/>
+          <path class="waves" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9.5 9.5 0 0 1 0 14"/>
+          <path class="mute" d="m16 9 6 6m0-6-6 6"/>
+        </svg>
+      </button>
+      <button id="board-button" class="icon-btn" type="button" aria-label="榜单" title="本局榜">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+          <path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+          <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+          <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+        </svg>
+      </button>
+      <button id="language" class="pill-btn" type="button">EN</button>
+      <button id="pause" class="icon-btn" type="button" aria-label="暂停" hidden>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1.5"/><rect x="14" y="4" width="4" height="16" rx="1.5"/></svg>
+      </button>
+    </nav>
+  </header>
+
+  <!-- 开屏沉浸标题浮层（悬浮在动态天空上，零网页框） -->
+  <section class="title-layer" id="launch">
+    <div class="title-inner">
+      <div class="title-eyebrow" data-t="rhythmPill">戴耳机更震撼 · 3首原创动态编曲</div>
+      <h1 id="title">默契纸飞机</h1>
+      <p class="title-sub" id="hook">跟着鼓点分道穿门，重拍合流系金结</p>
+
+      <!-- 模式切换胶囊 -->
+      <div class="mode-switch" role="group" aria-label="飞行模式">
+        <button id="duo" type="button" aria-pressed="true" data-t="duo">双人同屏</button>
+        <button id="solo" type="button" aria-pressed="false" data-t="solo">单人模式</button>
+      </div>
+
+      <!-- 3张可切换曲风封面卡（点击即刻切换整片天空色调！） -->
+      <div class="song-rack" id="track-pick" role="group" aria-label="选择曲目"></div>
+
+      <!-- 主按钮 -->
+      <div class="cta-row">
+        <button id="start" type="button" class="play-cta">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4.2 2.4 13.4 8l-9.2 5.6z"/></svg>
+          <span data-t="start">开始飞行</span>
+        </button>
+      </div>
+
+      <p class="tiny-guide" id="instructions">左按青翼 · 右按橙翼 · 按住爬升、松手滑落</p>
+    </div>
   </section>
-  <section class="game" aria-label="飞行区" id="game">
-    <div id="itinerary" hidden><span id="route-label"></span><span class="stitch"></span><button type="button" id="choose-route"><span data-t="reroute">换条航线</span> <span aria-hidden="true">↻</span></button></div>
-    <div class="hud" id="hud">
-      <div class="readout"><span data-t="time">时间</span><strong><span id="time-value" style="font-size:inherit;color:inherit;letter-spacing:0">30</span><i>s</i></strong></div>
-      <div class="readout"><span data-t="score">分数</span><strong id="score">0</strong></div>
-      <div class="readout"><span data-t="streak">连击</span><strong id="combo">×0</strong></div>
-      <div class="timer-track" aria-hidden="true"><b id="time-bar"></b></div>
-      <button id="pause" class="hud-action" type="button" data-t="pause" hidden>暂停</button>
+
+  <!-- 倒计时大字 -->
+  <div id="countdown" hidden role="status">4</div>
+
+  <!-- 底部透明悬浮双翼触控翼板（桌面为轻盈键帽提示，触屏为宽大柔光触控区） -->
+  <div class="wing-dock" id="wing-dock">
+    <p class="dock-cue" data-t="controls">键盘 A / L 或点击屏幕左右两侧 · 按住上升、松手滑落</p>
+    <div class="wing-pads">
+      <button type="button" class="wing-pad jade" id="pad-a">
+        <kbd id="key-a">青</kbd>
+        <span class="wing-name" id="pilot-a" data-t="green">青翼</span>
+        <span class="wing-state" id="move-a">按住拉升</span>
+      </button>
+      <button type="button" class="wing-pad coral" id="pad-b">
+        <kbd id="key-b">橙</kbd>
+        <span class="wing-name" data-t="orange">橙翼</span>
+        <span class="wing-state" id="move-b">按住拉升</span>
+      </button>
     </div>
-    <div class="stage" id="stage" tabindex="-1">
-      <canvas id="flight" aria-hidden="true"></canvas>
-      <div class="route-strip" id="route-strip" hidden>
-        <div class="next"><span id="gate-num"></span><span id="cue" aria-live="polite"></span></div>
-        <div class="knots"><span id="knot-name" data-t="knots">风结</span><span id="threads" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="knot-count"></span></div>
-      </div>
-      <div id="countdown" hidden role="status"></div>
-      <div id="break" class="finish" hidden><div class="result"><h2 data-t="paused">飞行暂停</h2><button type="button" id="resume" class="launch-button" data-t="resume">继续飞行</button><button type="button" id="again" class="plain" data-t="reset">重新开始</button><button type="button" id="leave" class="plain" data-t="home">返回起点</button></div></div>
-      <div id="launch" class="launch">
-        <div class="brief"><span class="ornament" aria-hidden="true"></span><h2 id="hook"></h2><p id="instructions"></p><button id="start" type="button" class="launch-button"><svg aria-hidden="true"><use href="#play-icon"/></svg><span data-t="start">开始飞行</span></button><span class="key-help" data-t="enter">或按 Enter</span></div>
-      </div>
-      <div class="finish" id="finish" hidden>
-        <section class="result" aria-labelledby="result-title">
-          <p id="result-route" hidden></p><h2 id="result-title"></h2><p id="final-score" class="final-score"></p>
-          <div id="rating"></div><div id="recap" aria-hidden="true" hidden></div><p id="result-summary" aria-live="polite"></p>
-          <button id="replay" type="button" class="launch-button"><svg aria-hidden="true"><use href="#play-icon"/></svg><span data-t="replay">再飞一次</span></button><button id="reroute" type="button" data-t="reroute">换航线</button><span class="key-help" id="result-enter" data-t="enter">或按 Enter</span>
-          <div class="result-links"><button class="plain" type="button" id="souvenir" data-t="card">查看成绩单</button><button class="plain" type="button" id="challenge" data-t="challenge">生成挑战卡</button></div>
-        </section>
-      </div>
-    </div>
-    <div class="flight-controls" id="controls">
-      <p class="control-hint" data-t="controls">键盘或触摸 · 按住上升，松手滑落</p>
-      <div class="pads" id="pads">
-        <button type="button" class="pad" id="pad-a"><svg class="plane-symbol" aria-hidden="true" style="color:#287f67"><use href="#plane-icon"/></svg><kbd id="key-a">A</kbd><span id="pilot-a" data-t="green">青翼</span><span class="move" id="move-a"></span></button>
-        <button type="button" class="pad orange" id="pad-b"><svg class="plane-symbol" aria-hidden="true" style="color:#bb533e"><use href="#plane-icon"/></svg><kbd>L</kbd><span data-t="orange">橙翼</span><span class="move" id="move-b"></span></button>
+  </div>
+
+  <!-- 暂停浮层 -->
+  <div id="break" class="modal-backdrop" hidden>
+    <div class="glass-card pause-card">
+      <p class="eyebrow-sm" id="pause-track"></p>
+      <h2 data-t="paused">节奏暂停</h2>
+      <div class="action-row">
+        <button type="button" id="resume" class="play-cta sm" data-t="resume">接着飞</button>
+        <button type="button" id="again" class="glass-btn" data-t="reset">重开本曲</button>
+        <button type="button" id="leave" class="glass-btn" data-t="home">换首曲子</button>
       </div>
     </div>
-  </section>
-  <footer class="site-foot"><span data-t="footer">双翼过门 +100 起 · 单翼 +25</span><span id="best">本机最佳 0</span></footer>
-</main>
-<div id="overlay" hidden>
-<section class="sheet" role="dialog" aria-modal="true" hidden id="ticket" aria-labelledby="ticket-title">
-  <div class="board-head"><h2 id="ticket-title" data-t="ticket">飞行成绩单</h2><button type="button" class="board-close" data-t="close">关闭</button></div>
-  <img id="ticket-image" alt="">
-  <p id="ticket-copy" hidden></p><div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 6px"><a id="ticket-save" download="slipstream-scorecard.png" style="display:inline-flex;align-items:center;justify-content:center;padding:8px 14px;border:1px solid #183d35;border-radius:6px;background:#f8ce76;color:#183d35;font-weight:700;font-size:13px;text-decoration:none">Download Scorecard PNG</a></div><p data-t="pressSave">Long-press or download the card to share your run.</p>
-</section>
-<section class="sheet" role="dialog" aria-modal="true" hidden id="board" aria-labelledby="board-heading">
-  <div class="board-head"><h2 id="board-heading" data-t="board">本地榜</h2><button type="button" class="board-close" data-t="close">关闭</button></div>
-  <p class="board-description" id="board-description"></p>
-  <div class="board-grid"><section><h3 data-t="duo">双人</h3><div id="scores-duo"></div></section><section><h3 data-t="solo">单人</h3><div id="scores-solo"></div></section></div>
-</section>
+  </div>
+
+  <!-- 结算浮层（玻璃拟态 + 箔金评级徽章） -->
+  <div class="modal-backdrop" id="finish" hidden>
+    <section class="glass-card result-card">
+      <div class="res-top">
+        <div class="grade-orb sp" id="grade-badge">S+</div>
+        <div class="res-meta">
+          <p id="result-route"></p>
+          <h2 id="result-title">演奏完成</h2>
+          <span class="res-sync" id="rating"></span>
+        </div>
+      </div>
+
+      <div class="res-score-block">
+        <p id="final-score" class="res-score">0</p>
+        <div class="res-pills">
+          <div class="rp pf"><span data-t="perfectLbl">绝配</span><strong id="stat-pf">0</strong></div>
+          <div class="rp gr"><span data-t="greatLbl">合拍</span><strong id="stat-gr">0</strong></div>
+          <div class="rp ms"><span data-t="missLbl">漏拍</span><strong id="stat-ms">0</strong></div>
+        </div>
+      </div>
+
+      <div id="recap" class="res-recap" aria-hidden="true"></div>
+      <p id="result-summary" class="res-summary"></p>
+
+      <div class="action-row">
+        <button id="replay" type="button" class="play-cta sm">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4.2 2.4 13.4 8l-9.2 5.6z"/></svg>
+          <span data-t="replay">再刷 S+</span>
+        </button>
+        <button id="reroute" type="button" class="glass-btn" data-t="reroute">下一首</button>
+      </div>
+      <div class="action-sub">
+        <button class="link-btn" type="button" id="souvenir" data-t="card">生成战绩海报</button>
+        <span class="sep" aria-hidden="true">·</span>
+        <button class="link-btn" type="button" id="challenge" data-t="challenge">复制挑战口令</button>
+        <span class="sep" aria-hidden="true">·</span>
+        <button class="link-btn" type="button" id="back-home" data-t="home">返回选曲</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- 战绩海报 & 本局榜弹窗 -->
+  <div id="overlay" class="modal-backdrop" hidden>
+    <section class="glass-card sheet-card" role="dialog" aria-modal="true" hidden id="ticket">
+      <div class="sheet-head">
+        <h2 data-t="ticket">音游默契海报</h2>
+        <button type="button" class="icon-btn sm board-close" aria-label="关闭">✕</button>
+      </div>
+      <img id="ticket-image" alt="音游默契海报">
+      <p id="ticket-copy" hidden class="ticket-copy"></p>
+      <div class="sheet-btns">
+        <button type="button" id="btn-save-card" class="play-cta sm" data-t="saveBtn">保存海报</button>
+        <button type="button" id="btn-copy-invite" class="glass-btn" data-t="copyBtn">复制口令</button>
+        <button type="button" id="btn-reward-card" class="glass-btn accent" data-t="rewardBtn" hidden>☕ 赞赏作者</button>
+      </div>
+      <p id="ticket-status" class="sheet-status" aria-live="polite"></p>
+      <p class="sheet-foot" data-t="pressSave">保存发给搭子，看看谁能打出 S+ 灵魂同频！</p>
+    </section>
+
+    <section class="glass-card sheet-card" role="dialog" aria-modal="true" hidden id="board">
+      <div class="sheet-head">
+        <h2 data-t="board">本局最高分</h2>
+        <button type="button" class="icon-btn sm board-close" aria-label="关闭">✕</button>
+      </div>
+      <p id="board-description" class="sheet-foot"></p>
+      <div class="board-cols">
+        <div><h3 data-t="duo">双人同屏</h3><div id="scores-duo"></div></div>
+        <div><h3 data-t="solo">单人模式</h3><div id="scores-solo"></div></div>
+      </div>
+    </section>
+  </div>
 </div>
+
 <script>
+window.__SLIP_CFG__ = { platform: 'web', defaultLang: 'en', hideLangBtn: false, enableElevenAudio: true };
 'use strict';
+(() => {
+  // === 1. 平台安全桥接（兼容浏览器、抖音 tt、小红书沙箱 window.xhs）===
+  const CFG = (typeof window !== 'undefined' && window.__SLIP_CFG__) || { platform: 'web', defaultLang: 'zh', hideLangBtn: false };
+  const xhsApi = (typeof window !== 'undefined' && window.xhs && typeof window.xhs === 'object') ? window.xhs : null;
+  const ttApi = (typeof window !== 'undefined' && window.tt && typeof window.tt === 'object') ? window.tt : null;
 
-// Flight distances use world units. A round moves only while the page is visible.
-const BRAND = {zh:'岭翼飞行社', en:'Ridgewing Flight Club'};
-const FLIGHT = {
-  seconds: 30, firstGate: 2.45, gateInterval: 2.58,
-  speed: 168, acceleration: 34, spring: 12.5, damping: 6.2,
-  riseY: 107, restY: 355, firstGap: 78, lastGap: 64,
-  pairSpacing: 13, hitMargin: 8
-};
-// Each letter identifies the TOP wing. Heights are the five shared gates after each split.
-const routes = [
-  {top:'ALALA', joins:[245,195,266,215,229]},
-  {top:'LAALL', joins:[199,272,224,190,265]},
-  {top:'ALLAL', joins:[268,222,185,261,202]}
-];
-const KNOT = 120, RESCUE = 60, CORE = 36;
-const messages = {
-  zh: {
-    title:'风洞接力', altTitle:'Slipstream', subtitle:'30 秒默契挑战', board:'本地榜', duo:'双人', solo:'单人',
-    duoHint:'每人控制一架滑翔机', soloHint:'一人同时控制两架滑翔机', time:'时间', score:'分数', streak:'连击',
-    reset:'重新开始', hook:'双翼同过风门', instructions:'按住空格上升，松手滑落。两架同时过门，连击就会增加。',
-    duoHook:'分头飞，迎风会合', duoInstructions:'A 控青翼，L 控橙翼。按住上升，松手滑落。各穿字母门，再同过金门，试着系满 5 个风结。',
-    routes:['松岭','云渡','日落峡'], sound:'音效', knots:'风结', reroute:'换条航线', perfect:'五结齐飞！',
-    warm:'一起过门', split:'分道', merge:'合流', tie:'合流 +120', save:'补结 +60', landed:'抵达终点',
-    duoFooter:'各过分门，再同过金门 +120 · 每局可补结一次', warmHint:'先一起穿过宽门 · 按住上升，松手滑落',
-    saveHint:'一翼失手！两翼都穿过金色窄心，可补结一次。', tieHint:'两根风线到手！一起穿过金门，系成风结。',
-    mergeHint:'回到同一道门，准备下一次分道。', splitHint:top=>`${top} 走上门，${top==='A'?'L':'A'} 走下门 · 认准各自的字母`,
-    route:n=>`航线 0${n+1}`, linked:'系成风结', rescued:'补结成功', strands:'双线到手',
-    details:(knots,a,b,save)=>`风结 ${knots}/5${save?'（含 1 次补结）':''} · A 通过 ${a}/11 · L 通过 ${b}/11`,
-    start:'开始飞行', enter:'或按 Enter', finished:'飞行结束', replay:'再飞一次', controls:'键盘或触摸 · 按住上升，松手滑落',
-    green:'青翼', orange:'橙翼', both:'双翼', space:'空格', footer:'双翼过门 +100 起 · 单翼 +25', close:'关闭',
-    best: score => `本机最佳 ${score}`, summary:(pairs,combo) => `双机通过 ${pairs} 门 · 最高连击 ×${combo}`,
-    boardDescription:'每种模式的前五名保存在当前浏览器。', temporary:'本次打开期间保留成绩。', empty:'完成一局即可上榜。',
-    pause:'暂停', paused:'飞行暂停', resume:'继续飞行', home:'返回起点', fly:'按住上升', rising:'上升中',
-    touchDuo:'左边控青翼，右边控橙翼。各穿自己的门，再一起过金门。', touchSolo:'一根手指控制双翼。按住上升，松手滑落，一起穿过风门。',
-    touchHint:'一人一边 · 按住上升，松手滑落', soloTouch:'长按屏幕上升，松手滑落', high:'走上门 ↑', low:'走下门 ↓',
-    card:'查看成绩单', ticket:'飞行成绩单', challenge:'生成挑战卡', pressSave:'长按图片或截图，记下这次飞行。',
-    sync:p=>`默契值 ${p}%`, chain:'最高连击',
-    invite:(where,n)=>`风洞接力 · ${where}，30 秒飞了 ${n} 分。来试试同一条航线！`,
-    nav:'飞行选项', mode:'飞行模式', field:'飞行区', pair:'双翼通过', one:'单翼通过', miss:'错过风门'
-  },
-  en: {
-    title:'Slipstream', altTitle:'风洞接力', subtitle:'30-second challenge', board:'Local scores', duo:'Duo', solo:'Solo',
-    duoHint:'One glider per pilot', soloHint:'One pilot flies both gliders', time:'Time', score:'Score', streak:'Streak',
-    reset:'Restart', hook:'Fly through together', instructions:'Hold Space to climb. Release to glide. Send both wings through each gate to build a streak.',
-    duoHook:'Split. Then reunite.', duoInstructions:'A flies jade. L flies coral. Hold to climb, release to glide. Take your letter gates, then meet in gold to tie all five wind knots.',
-    routes:['Pine Ridge','Cloud Ferry','Sunset Pass'], sound:'Sound effects', knots:'Knots', reroute:'New route', perfect:'Five knots tied!',
-    warm:'Fly together', split:'Split', merge:'Rejoin', tie:'Rejoin +120', save:'Save +60', landed:'Finish',
-    duoFooter:'Split, then reunite in gold +120 · One save per flight', warmHint:'Start together · Hold to climb, release to glide',
-    saveHint:'One thread left! Both hit the narrow gold stripe to save this knot.', tieHint:'Two threads! Meet inside the gold gate to tie a knot.',
-    mergeHint:'Meet at the same gate. Get ready for the next split.', splitHint:top=>`${top} flies high, ${top==='A'?'L':'A'} flies low · Follow your letter`,
-    route:n=>`Route 0${n+1}`, linked:'Knot tied', rescued:'Knot saved', strands:'Both threads',
-    details:(knots,a,b,save)=>`${knots}/5 knots${save?' (1 saved)':''} · A: ${a}/11 · L: ${b}/11`,
-    start:'Start flight', enter:'or press Enter', finished:'Flight complete', replay:'Fly again', controls:'Keyboard or touch · Hold to climb, release to glide',
-    green:'Jade wing', orange:'Coral wing', both:'Both wings', space:'Space', footer:'Both through +100 and up · One through +25', close:'Close',
-    best: score => `Local best ${score}`, summary:(pairs,combo) => `${pairs} shared ${pairs === 1 ? 'gate' : 'gates'} · Best streak ×${combo}`,
-    boardDescription:'The top five scores in each mode are saved in this browser.', temporary:'Scores are kept while this window is open.', empty:'Finish a flight to set a score.',
-    pause:'Pause', paused:'On hold', resume:'Resume', home:'Back to start', fly:'Hold to climb', rising:'Climbing',
-    touchDuo:'One pilot per side. Fly through your own gate, then meet inside the gold gate.', touchSolo:'Use one finger for both wings. Hold to climb, release to glide.',
-    touchHint:'One side each · Hold to climb, release to glide', soloTouch:'Hold to climb both wings. Release to glide.', high:'Upper gate ↑', low:'Lower gate ↓',
-    card:'Score card', ticket:'Flight record', challenge:'Challenge card', pressSave:'Hold the image or take a screenshot to keep your flight.',
-    sync:p=>`${p}% in sync`, chain:'Best streak',
-    invite:(where,n)=>`Slipstream · ${where} · ${n} points in 30 seconds. Can you beat this flight?`,
-    nav:'Game options', mode:'Flight mode', field:'Flight area', pair:'Both through', one:'One through', miss:'Gate missed'
-  }
-};
-const id = name => document.getElementById(name);
-const canvas = id('flight');
-const ctx = canvas.getContext('2d');
-const compact = matchMedia('(max-width:650px), (max-height:540px) and (max-width:1100px), (pointer:coarse)');
-const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const storeKey = 'slipstream-space-30s-v1';
-let storageWorks = true;
-let scores = {duo: [], solo: []};
-try {
-  const saved = JSON.parse(localStorage.getItem(storeKey) || 'null');
-  for (const key of Object.keys(scores)) {
-    if (Array.isArray(saved?.[key])) scores[key] = saved[key].filter(Number.isFinite).sort((a,b) => b-a).slice(0,5);
-  }
-} catch { storageWorks = false; }
+  const id = name => document.getElementById(name);
+  const canvas = id('flight');
+  const ctx = canvas.getContext('2d');
+  const compact = matchMedia('(max-width:680px), (pointer:coarse)');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
-let language = 'en';
-let mode = 'duo';
-let phase = 'ready';
-let elapsed = 0, countdown = 0;
-let previousFrame = 0;
-let worldWidth = 1100;
-let pixelScale = 1;
-let landscape;
-let score = 0;
-let combo = 0;
-let topCombo = 0;
-let pairs = 0;
-let course = [];
-let route = 0, nextGate = 0, knots = 0, savedKnot = false;
-let feedback = null;
-let particles = [];
-const worldHeight = 460;
-const heldKeys = new Set();
-const onCourse = () => phase === 'flying' || phase === 'countdown';
-const modalOpen = () => !id('overlay').hidden;
-let lastFocus;
-function openSheet(name) {
-  if (modalOpen()) return;
-  lastFocus=document.activeElement;
-  id('overlay').hidden=id(name).hidden=false;
-  for(const el of document.querySelectorAll('header,main')) el.inert=true;
-  id(name).querySelector('.board-close').focus({preventScroll:true});
-}
-function closeSheet() {
-  id('overlay').hidden=id('board').hidden=id('ticket').hidden=true;
-  for(const el of document.querySelectorAll('header,main')) el.inert=false;
-  lastFocus?.focus({preventScroll:true});
-}
-for(const panel of ['board','ticket']) id(panel).addEventListener('click',e=>{
-  if(e.target.closest('.board-close')) closeSheet();
-});
-const heldPointers = new Map();
-const planes = [
-  {y:278,v:0,dx:-14,hue:'#287f67',light:'#93d0b1',dark:'#184c42'},
-  {y:305,v:0,dx:14,hue:'#de795f',light:'#ffc2a3',dark:'#793b32'}
-];
-const clamp = (n, low, high) => Math.max(low, Math.min(high,n));
-const text = () => messages[language];
-const playerX = () => worldWidth * (worldWidth < 660 ? .255 : .28);
-const lift = pilot => (mode === 'solo' ? heldKeys.has('Space') || heldKeys.has('ArrowUp') : heldKeys.has(pilot ? 'KeyL' : 'KeyA')) || [...heldPointers.values()].includes(mode === 'solo' ? 0 : pilot);
-
-function updateMode() {
-  id('duo').setAttribute('aria-pressed', mode === 'duo');
-  id('solo').setAttribute('aria-pressed', mode === 'solo');
-  id('mode-hint').textContent = mode === 'duo' ? text().duoHint : text().soloHint;
-  id('key-a').textContent = mode === 'solo' ? text().space : 'A';
-  id('pilot-a').textContent = mode === 'solo' ? text().both : text().green;
-  id('pad-a').setAttribute('aria-label', mode === 'solo' ? `${text().both} (${text().space})` : `${text().green} (A)`);
-  id('pad-b').setAttribute('aria-label', `${text().orange} (L)`);
-  id('pad-b').hidden = mode === 'solo';
-  const t = text();
-  id('best').textContent = t.best(scores[mode][0] || 0);
-  id('hook').textContent = mode === 'duo' ? t.duoHook : t.hook;
-  id('instructions').textContent = compact.matches ? (mode === 'duo' ? t.touchDuo : t.touchSolo) : (mode === 'duo' ? t.duoInstructions : t.instructions);
-  id('route-label').textContent = `${t.route(route)}  /  ${t.routes[route]}`;
-  document.querySelector('[data-t="footer"]').textContent = mode === 'duo' ? t.duoFooter : t.footer;
-  id('sound').title = t.sound;
-  id('sound').setAttribute('aria-label', t.sound);
-  showRoute();
-}
-
-function showRoute() {
-  const t = text(), hint = document.querySelector('[data-t="controls"]');
-  const active = mode === 'duo' && onCourse();
-  id('route-strip').hidden = !active;
-  hint.textContent = compact.matches ? (mode === 'duo' ? t.touchHint : t.soloTouch) : t.controls;
-  paintControls();
-  if (!active) return;
-  const gate = course[nextGate];
-  id('gate-num').textContent = gate ? `${nextGate+1}/11` : '11/11';
-  const cue = id('cue');
-  if (gate?.top) {
-    cue.replaceChildren(...['A','L'].map(letter=>{
-      const badge=document.createElement('b');
-      badge.textContent=letter+(gate.top===letter?' ↑':' ↓');
-      return badge;
-    }));
-    hint.textContent = t.splitHint(gate.top);
-  } else {
-    const action = gate?.join || 'warm';
-    cue.textContent = gate ? t[action] : t.landed;
-    if (gate) hint.textContent = t[action+'Hint'];
-  }
-  id('knot-count').textContent = `${knots}/5`;
-  [...id('threads').children].forEach((mark,i)=>{
-    const join = course[2*i+2];
-    mark.className = join.bonus ? 'tied' : join.done ? 'lost' : nextGate >= 2*i+1 ? 'live' : '';
-  });
-}
-
-function showResult() {
-  const t = text(), duo = mode === 'duo';
-  id('rating').textContent = duo ? t.sync(Math.round(pairs*100/course.length)) : '';
-  id('result-title').textContent = duo && knots === 5 ? t.perfect : t.finished;
-  id('result-route').hidden = id('recap').hidden = id('reroute').hidden = !duo;
-  id('result-enter').hidden = duo;
-  let summary = t.summary(pairs,topCombo);
-  if (duo) {
-    id('result-route').textContent = `${t.route(route)}  /  ${t.routes[route]}`;
-    const passed = pilot=>course.filter(g=>g.hits[pilot]).length;
-    summary += '\n' + t.details(knots,passed(0),passed(1),savedKnot);
-    const groups=course.filter(g=>g.top).map((split,i)=>{
-      const join=course[2*i+2], group=document.createElement('span');
-      if(join.bonus) group.className='tied';
-      [...split.hits,...join.hits].forEach((hit,j)=>{
-        const mark=document.createElement('i');
-        if(hit) mark.className=j%2?'coral':'jade';
-        group.append(mark);
-      });
-      return group;
-    });
-    id('recap').replaceChildren(...groups);
-  }
-  id('result-summary').textContent = summary;
-}
-
-function updateLanguage() {
-  const t = text();
-  document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
-  document.title = t.title;
-  id('title').className = language;
-  id('brand').textContent = BRAND[language];
-  id('title').textContent = t.title;
-  id('alt-title').textContent = t.altTitle;
-  id('alt-title').lang = language === 'zh' ? 'en' : 'zh-CN';
-  id('language').textContent = language === 'zh' ? 'English' : '简体中文';
-  id('language').lang = language === 'zh' ? 'en' : 'zh-CN';
-  id('game-nav').setAttribute('aria-label',t.nav);
-  id('mode-group').setAttribute('aria-label',t.mode);
-  id('game').setAttribute('aria-label',t.field);
-  for (const element of document.querySelectorAll('[data-t]')) element.textContent = t[element.dataset.t];
-  updateMode();
-  if (phase === 'ended') showResult();
-  if (!id('board').hidden) renderBoard();
-}
-
-function renderBoard() {
-  id('board-description').textContent = storageWorks ? text().boardDescription : text().temporary;
-  for (const key of Object.keys(scores)) {
-    const pane = id(`scores-${key}`);
-    if (!scores[key].length) {
-      const empty = document.createElement('p');
-      empty.textContent = text().empty;
-      pane.replaceChildren(empty);
-      continue;
-    }
-    const list = document.createElement('ol');
-    for (const value of scores[key]) {
-      const entry = document.createElement('li');
-      entry.textContent = value.toLocaleString(document.documentElement.lang);
-      list.append(entry);
-    }
-    pane.replaceChildren(list);
-  }
-}
-
-function hud() {
-  const remaining = Math.max(0, FLIGHT.seconds - elapsed);
-  id('time-value').textContent = Math.ceil(remaining);
-  id('score').textContent = score;
-  id('combo').textContent = `×${combo}`;
-  id('time-bar').style.transform = `scaleX(${remaining / FLIGHT.seconds})`;
-  id('time-bar').classList.toggle('low', remaining <= 8);
-}
-
-function updatePhase() {
-  id('launch').hidden = phase !== 'ready';
-  id('finish').hidden = phase !== 'ended';
-  id('game').dataset.phase = phase;
-  id('pause').hidden = !onCourse();
-  id('break').hidden = phase !== 'paused';
-  id('countdown').hidden = phase !== 'countdown';
-  id('itinerary').hidden = phase !== 'ready' || mode !== 'duo';
-  id('hud').hidden = !id('itinerary').hidden;
-  id('duo').disabled = id('solo').disabled = onCourse() || phase === 'paused';
-  id('pad-a').disabled = id('pad-b').disabled = phase === 'paused' || phase === 'ended';
-}
-
-function makeCourse() {
-  const centers = [266,196,290,227,321,177,254,195,295,223,279];
-  return centers.map((center,i)=>{
-    const time = FLIGHT.firstGate + i * FLIGHT.gateInterval;
-    const gap = FLIGHT.firstGap + (FLIGHT.lastGap - FLIGHT.firstGap) * time / FLIGHT.seconds;
-    const g = {time,center,gap,wave:8+i,angle:i*1.7,hits:[null,null],done:false,verdict:''};
-    if (mode === 'duo' && i > 0) {
-      const leg = Math.floor((i-1)/2);
-      if (i%2) {
-        g.top = routes[route].top[leg];
-        g.center = 231;
-        g.spread = 100 - leg*3;
-        g.gap = 67 - leg*3;
-        g.wave = 5 + leg*2;
-      } else {
-        g.center = routes[route].joins[leg];
-        g.join = 'merge';
-        g.core = [false,false];
-      }
-    }
-    return g;
-  });
-}
-
-function startFlight(focus = true, delay = 0) {
-  releaseInput();
-  countdown = delay;
-  phase = delay ? 'countdown' : 'flying';
-  id('countdown').textContent = Math.ceil(delay);
-  elapsed = score = combo = topCombo = pairs = nextGate = knots = 0;
-  savedKnot = false;
-  particles = [];
-  feedback = null;
-  planes.forEach((plane,i) => { plane.y = 272 + i * 24; plane.v = 0; });
-  course = makeCourse();
-  updatePhase();
-  showRoute();
-  hud();
-  startSound();
-  if (focus) id('stage').focus({preventScroll:true});
-}
-
-function finishFlight() {
-  phase = 'ended';
-  releaseInput();
-  scores[mode] = [...scores[mode],score].sort((a,b) => b-a).slice(0,5);
+  const storeKey = 'moqi-rhythm-v3-scores';
+  let storageWorks = Boolean(xhsApi && xhsApi.storage && typeof xhsApi.storage.get === 'function');
+  let scores = { duo: [], solo: [] };
   if (storageWorks) {
-    try { localStorage.setItem(storeKey,JSON.stringify(scores)); }
-    catch { storageWorks = false; }
+    try {
+      Promise.resolve(xhsApi.storage.get({ key: storeKey })).then(res => {
+        const raw = res && (res.data ?? res.value ?? res);
+        const saved = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        for (const k of ['duo', 'solo']) {
+          if (Array.isArray(saved?.[k])) scores[k] = saved[k].filter(Number.isFinite).sort((a, b) => b - a).slice(0, 5);
+        }
+        renderBoard();
+      }).catch(() => { storageWorks = false; });
+    } catch { storageWorks = false; }
   }
-  id('final-score').textContent = score;
-  showResult();
-  chime(knots === 5 ? [523,659,784,1047,1319] : [523,659,784]);
-  updateMode();
-  updatePhase();
-  id('replay').focus({preventScroll:true});
-}
-
-function gateX(gate, time) {
-  const distance = t => FLIGHT.speed * t + FLIGHT.acceleration * t * t / (2 * FLIGHT.seconds);
-  return playerX() + distance(gate.time) - distance(time);
-}
-
-function gateY(gate, time) {
-  return gate.center + Math.sin(time * .96 + gate.angle) * gate.wave;
-}
-
-// Scoring, ribbons and aperture labels use exactly the same moving target.
-function targetY(gate, i, time) {
-  const y = gateY(gate,time);
-  if (!gate.top) return y;
-  return y + (gate.top === (i ? 'L' : 'A') ? -gate.spread : gate.spread);
-}
-
-function resolveGate(gate,x) {
-  const count = gate.hits.filter(Boolean).length;
-  gate.done = true;
-  gate.verdict = count === 2 ? 'pair' : count === 1 ? 'one' : 'miss';
-  nextGate++;
-  if (gate.top) {
-    // Only the following rendezvous can spend the threads. A failed save costs no lifeline.
-    course[nextGate].join = count === 2 ? 'tie' : count === 1 && !savedKnot ? 'save' : 'merge';
-  }
-  let earned = count === 1 ? 25 : 0, kind = gate.verdict;
-  if (count === 2) {
-    combo++;
-    topCombo = Math.max(topCombo,combo);
-    pairs++;
-    earned = 100 + 20 * Math.min(8,combo - 1);
-    if (gate.top) kind = 'strands';
-    if (gate.join === 'tie') {
-      gate.bonus = KNOT;
-      kind = 'linked';
-    } else if (gate.join === 'save' && gate.core.every(Boolean)) {
-      gate.bonus = RESCUE;
-      savedKnot = true;
-      kind = 'rescued';
-    }
-    if (gate.bonus) { knots++; earned += gate.bonus; }
-  } else combo = 0;
-  score += earned;
-  feedback = {time:elapsed,kind,earned};
-  showRoute();
-  if (gate.bonus) chime([523,659,784,1047]);
-  else if (count === 2) chime([392,523]);
-  else if (count) chime([330]);
-  if (earned && !reduced.matches) {
-    const hits = [0,1].filter(i=>gate.hits[i]);
-    for (let i=0;i<(gate.bonus ? 36 : 22);i++) {
-      const y = targetY(gate,hits[i % hits.length],elapsed);
-      const angle = i * 2.39996, speed = 28 + 7 * (i % 8);
-      particles.push({x,y:y+(i%5-2)*8, vx:Math.cos(angle)*speed-86, vy:Math.sin(angle)*speed,
-        born:elapsed,size:1+i%3,ink:['#fff8d7','#f6c870','#2d7960'][i%3]});
+  function saveScores() {
+    if (xhsApi && xhsApi.storage && typeof xhsApi.storage.set === 'function') {
+      try { xhsApi.storage.set({ key: storeKey, data: JSON.stringify(scores) }); } catch {}
     }
   }
-}
 
-function physics(dt) {
-  elapsed = Math.min(FLIGHT.seconds,elapsed + dt);
-  for (const [i, plane] of planes.entries()) {
-    const target = (lift(i) ? FLIGHT.riseY : FLIGHT.restY) + (i ? 1 : -1) * FLIGHT.pairSpacing;
-    plane.v += ((target - plane.y) * FLIGHT.spring - plane.v * FLIGHT.damping) * dt;
-    plane.y += plane.v * dt;
-  }
-  const gate = course[nextGate];
-  if (gate) {
-    const x = gateX(gate,elapsed);
-    for (const [i,plane] of planes.entries()) {
-      if (gate.hits[i] !== null || x > playerX() + plane.dx) continue;
-      const error = Math.abs(plane.y - targetY(gate,i,elapsed));
-      gate.hits[i] = error <= gate.gap - FLIGHT.hitMargin;
-      if (gate.join === 'save') gate.core[i] = error <= CORE;
-    }
-    if (!gate.hits.includes(null)) resolveGate(gate,x);
-  }
-  particles = particles.filter(particle => elapsed - particle.born < .75);
-  for (const particle of particles) {
-    particle.x += particle.vx * dt;
-    particle.y += particle.vy * dt;
-  }
-  if (elapsed >= FLIGHT.seconds) {
-    hud();
-    finishFlight();
-  }
-}
-
-function pressableKey(code) {
-  return mode === 'solo' ? code === 'Space' || code === 'ArrowUp' : code === 'KeyA' || code === 'KeyL';
-}
-function pauseFlight() {
-  if (!onCourse()) return;
-  phase = 'paused'; releaseInput(); updatePhase(); showRoute();
-}
-function releaseInput() {
-  heldKeys.clear();
-  heldPointers.clear();
-  paintControls();
-}
-function paintControls() {
-  const t=text(), gate=onCourse() ? course[nextGate] : null;
-  for (const [i,letter] of ['a','b'].entries()) {
-    const held=onCourse() && lift(i) && (mode==='duo'||!i);
-    const pad=id(`pad-${letter}`);
-    pad.classList.toggle('active',held);
-    pad.setAttribute('aria-pressed',String(held));
-    const direction=gate?.top ? (gate.top===(i?'L':'A')?t.high:t.low) : '';
-    id(`move-${letter}`).textContent = direction || (held?t.rising:t.fly);
-  }
-}
-// Bind each finger at contact, not on movement. A second finger never steals a wing.
-function bindFlightZone(zone,pilot) {
-  zone.addEventListener('pointerdown',event=>{
-    if ((event.pointerType==='mouse' && event.button!==0) || modalOpen()) return;
-    if (!onCourse() && !(phase==='ready' && zone!==canvas)) return;
-    event.preventDefault();
-    if (phase==='ready') startFlight(false,2);
-    const box=zone.getBoundingClientRect();
-    const side=pilot ?? Number(event.clientX>=box.left+box.width/2);
-    heldPointers.set(event.pointerId,mode==='solo'?0:side);
-    if(zone.hasPointerCapture(event.pointerId) || event.isTrusted) zone.setPointerCapture(event.pointerId);
-    paintControls();
-  });
-  for (const type of ['pointerup','pointercancel','lostpointercapture']) zone.addEventListener(type,event=>{
-    if(heldPointers.delete(event.pointerId)) paintControls();
-  });
-  zone.addEventListener('contextmenu',event=>event.preventDefault());
-}
-bindFlightZone(canvas);
-for (const [i,key] of ['pad-a','pad-b'].entries()) {
-  const pad = id(key);
-  bindFlightZone(pad,i);
-  pad.addEventListener('keydown', event => {
-    if (event.code !== 'Space' && event.code !== 'Enter') return;
-    event.preventDefault();
-    if (event.repeat) return;
-    if (phase==='ready') startFlight(false,2);
-    if(!onCourse()) return;
-    heldPointers.set(pad,i);
-    paintControls();
-  });
-  pad.addEventListener('keyup', event => {
-    if (event.code !== 'Space' && event.code !== 'Enter') return;
-    heldPointers.delete(pad);
-    paintControls();
-  });
-  pad.addEventListener('blur', () => {
-    heldPointers.delete(pad);
-    paintControls();
-  });
-}
-addEventListener('keydown', event => {
-  if (modalOpen()) { if(event.code==='Escape') closeSheet(); return; }
-  if (event.ctrlKey || event.metaKey || event.altKey) return;
-  if(event.code==='Escape' && onCourse()){pauseFlight();return;}
-  if(phase==='paused') return;
-  if (event.code === 'Enter' && !onCourse() && event.target.tagName !== 'BUTTON') {
-    event.preventDefault();
-    if (!event.repeat) startFlight(true,2);
-  }
-  if (!pressableKey(event.code) || event.defaultPrevented) return;
-  if (event.code === 'Space' && event.target.tagName === 'BUTTON' && phase !== 'flying') return;
-  event.preventDefault();
-  if (event.repeat) return;
-  if (!onCourse()) startFlight(false,2);
-  heldKeys.add(event.code);
-  paintControls();
-});
-addEventListener('keyup', event => {
-  heldKeys.delete(event.code);
-  paintControls();
-});
-addEventListener('blur',pauseFlight);
-document.addEventListener('visibilitychange',() => { if (document.hidden) pauseFlight(); });
-id('language').addEventListener('click',() => { language = language === 'zh' ? 'en' : 'zh'; updateLanguage(); });
-id('board-button').addEventListener('click',() => { pauseFlight(); renderBoard(); openSheet('board'); });
-function ready() {
-  phase = 'ready'; elapsed = score = combo = 0;
-  releaseInput(); updateMode(); updatePhase(); hud();
-  draw(performance.now()/1000);
-}
-for (const key of ['duo','solo']) id(key).addEventListener('click',() => {
-  if (onCourse() || phase==='paused' || key === mode) return;
-  mode = key; ready();
-});
-for (const key of ['start','replay','again']) id(key).addEventListener('click',()=>startFlight(true,2));
-id('pause').addEventListener('click',pauseFlight);
-id('resume').addEventListener('click',()=>{
-  countdown=2; phase='countdown'; id('countdown').textContent='2';
-  updatePhase(); showRoute(); id('stage').focus({preventScroll:true});
-});
-id('leave').addEventListener('click',ready);
-id('choose-route').addEventListener('click',()=>{route=(route+1)%routes.length; ready()});
-id('reroute').addEventListener('click',()=>{route=(route+1)%routes.length; startFlight(true,2)});
-
-// A locally rendered boarding pass. The illustration uses our own flight artwork.
-function flightName() {
-  const t=text();
-  return mode==='duo'?`${t.route(route)}  /  ${t.routes[route]}`:t.solo;
-}
-function showTicket(copy='') {
-  const t=text(), duo=mode==='duo', sheet=document.createElement('canvas');
-  sheet.width=1080; sheet.height=1350;
-  const g=sheet.getContext('2d');
-  g.scale(3,3);
-  const ink='#183d35', paper='#fff9e9';
-  function print(s,x,y,size,color=ink,align='left',family='Arial, "Microsoft YaHei", sans-serif',max=312) {
-    g.fillStyle=color; g.font=`bold ${size}px ${family}`; g.textAlign=align;g.fillText(s,x,y,max);
-  }
-  g.fillStyle=paper;g.fillRect(0,0,360,450);
-  g.fillStyle=ink;g.fillRect(0,0,360,46);
-  print(t.title,18,31,21,paper,'left','Georgia, SimSun, serif');
-  print(flightName(),342,29,13,'#ffdc95','right');
-  const art=artwork(g), scale=145/worldHeight;
-  g.save();g.translate(0,46);g.scale(scale,scale);
-  art.landscapeArt(360/scale);
-  g.restore();
-  for(let i=0;i<2;i++) {
-    const x=i?192:132, y=i?146:99;
-    g.save();g.strokeStyle=paper;g.lineWidth=1.5;g.setLineDash([6,4]);
-    g.beginPath();g.moveTo(x-22,y);g.lineTo(x-150,y+12);g.stroke();g.restore();
-    art.craft(x,y,i?.08:-.12,planes[i],1.35);
-  }
-  print(t.score,20,218,13);print(String(score),18,267,52,'#206c55');
-  print(duo?t.sync(Math.round(100*pairs/course.length)):t.chain,341,229,18,'#ac462e','right',undefined,165);
-  print(duo?`${t.knots}  ${knots}/5`:`×${topCombo}`,341,258,16,ink,'right');
-  print(t.summary(pairs,topCombo),20,292,14);
-  for(const [j,gate] of course.entries()){
-    for(const [i,hit] of gate.hits.entries()){
-      g.fillStyle=hit?pilotInk[i]:'#d7dace'; g.fillRect(21+j*29,306+11*i,23,8);
-    }
-    if(gate.bonus){g.fillStyle='#ca8c31'; g.fillRect(21+j*29,329,23,3);}
-  }
-  g.strokeStyle='#83a08f';g.setLineDash([4,4]);g.beginPath();g.moveTo(0,350);g.lineTo(360,350);g.stroke();
-  print(duo?t.details(knots,course.filter(x=>x.hits[0]).length,course.filter(x=>x.hits[1]).length,savedKnot):t.footer,180,378,13,ink,'center');
-  print(t.subtitle,180,408,19,ink,'center');
-  print(BRAND[language]+'   /   '+t.altTitle,180,433,12,'#4e665b','center');
-  const png=sheet.toDataURL('image/png');
-  id('ticket-image').alt=`${flightName()} · ${score} · ${t.summary(pairs,topCombo)}`;
-  id('ticket-image').src=png;
-  const saveLink=id('ticket-save');
-  if(saveLink){ saveLink.href=png; saveLink.download=`slipstream-${mode}-route${route+1}-${score}.png`; }
-  id('ticket-copy').hidden=!copy; id('ticket-copy').textContent=copy;
-  openSheet('ticket');
-}
-id('souvenir').addEventListener('click',()=>showTicket());
-id('challenge').addEventListener('click',()=>showTicket(text().invite(flightName(),score)));
-
-// Short original chimes, synthesized locally only after a player gesture.
-let audio, soundOn = true;
-function startSound() {
-  if (!soundOn || !window.AudioContext) return;
-  if (!audio) audio = new AudioContext();
-  if (audio.state === 'suspended') audio.resume();
-}
-function chime(notes) {
-  if (!soundOn || !audio || audio.state !== 'running') return;
-  notes.forEach((hz,i)=>{
-    const at = audio.currentTime + i*.07;
-    const osc = audio.createOscillator(), gain = audio.createGain();
-    osc.frequency.value = hz;
-    gain.gain.setValueAtTime(0,at);
-    gain.gain.linearRampToValueAtTime(.045,at+.012);
-    gain.gain.exponentialRampToValueAtTime(.0001,at+.32);
-    osc.connect(gain).connect(audio.destination);
-    osc.start(at); osc.stop(at+.33);
-  });
-}
-id('sound').addEventListener('click',()=>{
-  soundOn = !soundOn;
-  id('sound').setAttribute('aria-pressed',soundOn);
-  if (soundOn) { startSound(); chime([523,784]); }
-});
-
-// Original vector artwork. Ridge coordinates and engraving strokes are deterministic.
-function random(seed) {
-  return () => {
-    seed = (Math.imul(seed,1664525) + 1013904223) >>> 0;
-    return seed / 4294967296;
-  };
-}
-const ridgeFar = [[0,323],[.08,306],[.15,318],[.25,283],[.31,305],[.4,237],[.47,271],[.56,204],[.6,224],[.67,152],[.71,175],[.75,229],[.81,199],[.865,250],[.925,192],[1,225]];
-const ridgeMid = [[0,368],[.09,343],[.17,357],[.24,344],[.32,361],[.43,328],[.48,350],[.57,290],[.64,309],[.69,270],[.74,302],[.82,253],[.87,294],[.95,239],[1,256]];
-const ridgeNear = [[0,412],[.07,402],[.15,421],[.23,400],[.32,429],[.42,391],[.49,408],[.56,367],[.62,391],[.72,320],[.79,351],[.85,324],[.91,365],[.97,326],[1,341]];
-// Draw the same landscape and paper wings at the aspect ratio of each surface.
-function artwork(ctx) {
-  function polygon(points, fill, stroke, width = 1) {
-    ctx.beginPath();
-    for (const [i,point] of points.entries()) {
-      if (i) ctx.lineTo(...point);
-      else ctx.moveTo(...point);
-    }
-    ctx.closePath();
-    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.stroke(); }
-  }
-  function line(points, color, width = 1) {
-    ctx.beginPath();
-    for (const [i,point] of points.entries()) {
-      if (i) ctx.lineTo(...point);
-      else ctx.moveTo(...point);
-    }
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    ctx.stroke();
-  }
-  function disk(x,y,r,color) {
-    ctx.beginPath();
-    ctx.arc(x,y,r,0,Math.PI*2);
-    ctx.fillStyle = color;
-    ctx.fill();
-  }
-  function drawRidge(worldWidth, profile, tint, ink, seed) {
-    const rand = random(seed);
-    const pts = profile.map(([x,y]) => [x * worldWidth,y]);
-    polygon([...pts,[worldWidth,460],[0,460]],tint);
-    line(pts,ink,1.05);
-    for (let i = 1; i < pts.length - 1; i += 1) {
-      const [x,y] = pts[i];
-      if (y >= pts[i-1][1] || y >= pts[i+1][1]) continue;
-      const treeLine = Math.min(460,y + 76);
-      const sway = (i % 3 - 1) * 14;
-      const width = pts[i+1][0] - x;
-      polygon([[x,y],[x + width * .55, y + (treeLine-y)*.70],[x + width + sway, treeLine + 8],[x + width,y + (treeLine-y)*.42]], ink);
-      for (let j = 1; j <= 7; j += 1) {
-        const fall = j * 6 + rand() * 7;
-        const across = width * (.20 + rand() * .5);
-        line([[x+across*.15,y+fall],[x+across*.62,y+fall+8],[x+across+sway*.2,y+fall+18]],ink,.85);
+  // === 2. 三首原创动态编曲 + 专属昼夜天空视觉主题 ===
+  const TRACKS = [
+    {
+      id: 0, bpm: 112,
+      zhShort: '晨风松岭', zhName: '晨风松岭 · 清风小调', enShort: 'Pine Dawn', enName: 'Pine Dawn Groove',
+      swatch: 'linear-gradient(135deg, #3c7dd9 0%, #8cd0dc 56%, #fde2be 100%)',
+      top: 'ALALA', joins: [242, 198, 264, 214, 228],
+      chords: [
+        [261.63, 329.63, 392.00, 523.25],
+        [196.00, 246.94, 293.66, 392.00],
+        [220.00, 261.63, 329.63, 440.00],
+        [174.61, 220.00, 261.63, 349.23]
+      ],
+      bass: [130.81, 98.00, 110.00, 87.31],
+      arpPattern: [0, 1, 2, 3, 2, 1, 3, 2],
+      leadNotes: [523.25, 587.33, 659.25, 783.99, 659.25, 587.33, 523.25, 440.00],
+      wave: 'triangle',
+      theme: {
+        sky: [[0, '#2e64b8'], [0.46, '#74bed2'], [0.84, '#f8deb8'], [1, '#f4c7a1']],
+        orb: { x: 0.78, y: 0.27, r: 54, core: '#fff9e6', glow: 'rgba(255, 240, 194, 0.52)', crescent: false },
+        stars: 0,
+        cloud: 'rgba(255, 250, 240, 0.42)',
+        ridges: ['#7aa4bf', '#4e8192', '#2b5866', '#16323d'],
+        haze: 'rgba(255, 236, 206, 0.22)',
+        mote: 'rgba(255, 252, 236, 0.72)',
+        posterBg: '#122733',
+        planes: [
+          { light: '#a9ffe5', body: '#1fc49c', dark: '#0e6958', glow: 'rgba(62,240,192,0.55)', trail: '#4af5c8' },
+          { light: '#ffd4be', body: '#f06a54', dark: '#8d2f24', glow: 'rgba(255,148,118,0.55)', trail: '#ff9d7e' }
+        ]
+      }
+    },
+    {
+      id: 1, bpm: 124,
+      zhShort: '星河云渡', zhName: '星河云渡 · 蓝调微风', enShort: 'Star Ferry', enName: 'Star Ferry Synth',
+      swatch: 'linear-gradient(135deg, #131c46 0%, #4e589e 55%, #eb9ab5 100%)',
+      top: 'LAALL', joins: [198, 268, 222, 192, 260],
+      chords: [
+        [293.66, 349.23, 440.00, 587.33],
+        [233.08, 293.66, 349.23, 466.16],
+        [261.63, 349.23, 440.00, 523.25],
+        [261.63, 329.63, 392.00, 523.25]
+      ],
+      bass: [146.83, 116.54, 174.61, 130.81],
+      arpPattern: [0, 2, 1, 3, 0, 3, 2, 1],
+      leadNotes: [587.33, 659.25, 698.46, 880.00, 783.99, 698.46, 659.25, 523.25],
+      wave: 'sawtooth',
+      theme: {
+        sky: [[0, '#0d1433'], [0.42, '#273873'], [0.76, '#7c4f8f'], [1, '#e89cb5']],
+        orb: { x: 0.77, y: 0.24, r: 44, core: '#f6f8ff', glow: 'rgba(182, 214, 255, 0.42)', crescent: true },
+        stars: 46,
+        cloud: 'rgba(224, 192, 236, 0.2)',
+        ridges: ['#44467c', '#2b2e5e', '#191d42', '#0d1029'],
+        haze: 'rgba(232, 156, 181, 0.16)',
+        mote: 'rgba(195, 238, 255, 0.8)',
+        posterBg: '#0e132c',
+        planes: [
+          { light: '#c4fcff', body: '#26bfd9', dark: '#105c7a', glow: 'rgba(92,240,255,0.6)', trail: '#6af4ff' },
+          { light: '#ffd4e6', body: '#f05689', dark: '#8c224c', glow: 'rgba(255,134,182,0.6)', trail: '#ffa6ca' }
+        ]
+      }
+    },
+    {
+      id: 2, bpm: 136,
+      zhShort: '霞光日落峡', zhName: '霞光日落峡 · 疾风协奏', enShort: 'Sunset Rush', enName: 'Sunset Pass Rush',
+      swatch: 'linear-gradient(135deg, #25133f 0%, #b83b5e 52%, #ffbe63 100%)',
+      top: 'ALLAL', joins: [262, 220, 188, 258, 204],
+      chords: [
+        [329.63, 392.00, 493.88, 659.25],
+        [261.63, 329.63, 392.00, 523.25],
+        [196.00, 246.94, 293.66, 392.00],
+        [293.66, 369.99, 440.00, 587.33]
+      ],
+      bass: [164.81, 130.81, 98.00, 146.83],
+      arpPattern: [0, 3, 1, 2, 3, 1, 2, 0],
+      leadNotes: [659.25, 739.99, 783.99, 987.77, 880.00, 783.99, 739.99, 659.25],
+      wave: 'square',
+      theme: {
+        sky: [[0, '#1c1036'], [0.36, '#69214f'], [0.72, '#d9544e'], [1, '#ffc266']],
+        orb: { x: 0.76, y: 0.44, r: 74, core: '#ffe9a8', glow: 'rgba(255, 184, 96, 0.55)', crescent: false },
+        stars: 18,
+        cloud: 'rgba(255, 198, 150, 0.25)',
+        ridges: ['#66294b', '#421a38', '#271029', '#14081a'],
+        haze: 'rgba(255, 180, 96, 0.22)',
+        mote: 'rgba(255, 222, 132, 0.84)',
+        posterBg: '#190b22',
+        planes: [
+          { light: '#b8ffea', body: '#1fd1a5', dark: '#0e6958', glow: 'rgba(72,255,212,0.58)', trail: '#54ffd8' },
+          { light: '#ffe3b3', body: '#ff6642', dark: '#942818', glow: 'rgba(255,144,96,0.62)', trail: '#ffb36b' }
+        ]
       }
     }
-  }
-  function landscapeArt(worldWidth) {
-    const rand = random(5247);
-    const sky = ctx.createLinearGradient(0,0,0,460);
-    sky.addColorStop(0,'#dfebcf');
-    sky.addColorStop(.58,'#c8ddc8');
-    sky.addColorStop(1,'#a8c7ad');
-    ctx.fillStyle = sky;
-    ctx.fillRect(0,0,worldWidth,460);
+  ];
 
-    const sunX = worldWidth * .80;
-    disk(sunX,137,74,'#f0cc7f');
-    disk(sunX-2,134,68,'#f8d58b');
+  const FLIGHT = {
+    speed: 176, acceleration: 32, spring: 14.5, damping: 6.7,
+    riseY: 105, restY: 356, firstGap: 78, lastGap: 66,
+    pairSpacing: 13, hitMargin: 8, perfectRatio: 0.48
+  };
+  const KNOT_PERFECT = 180, KNOT_GREAT = 120, RESCUE = 60, CORE = 36;
+
+  const messages = {
+    zh: {
+      brand: '默契纸飞机', rhythmPill: '戴耳机更震撼 · 3首原创动态编曲', secUnit: '秒', title: '默契纸飞机',
+      duo: '双人同屏', solo: '单人模式', board: '本局最高分',
+      paused: '节奏暂停', resume: '接着飞', reset: '重开本曲', home: '返回选曲', start: '开始飞行',
+      hook: '踩准鼓点，双翼齐飞', duoHook: '跟着鼓点分道穿门，重拍合流系金结',
+      instructions: '长按空格或屏幕爬升 · 松手滑落 · 穿心触发绝配和弦',
+      duoInstructions: '左按青翼(A) · 右按橙翼(L) · 跟着光圈收紧节奏穿门',
+      touchDuo: '手指轻按屏幕左右两侧 · 跟着节拍光圈穿门系金结',
+      touchSolo: '一根手指按住爬升、松手滑落 · 卡点穿门解锁满轨配乐',
+      controls: '键盘 A / L 或点击屏幕左右两侧 · 按住爬升、松手滑落',
+      touchHint: '按住左/右侧爬升 · 圈缩紧一瞬穿门！',
+      soloTouch: '长按屏幕爬升、松手滑落 · 卡拍拿绝配！',
+      green: '青翼', orange: '橙翼', both: '双翼', space: '空格',
+      fly: '按住拉升', rising: '爬升中',
+      warm: '起飞热身', split: '踩拍分道', merge: '回位准备', tie: '金门合流！', save: '窄心补结！', landed: '曲终降落',
+      warmHint: '听 4 拍鼓点，一起穿入第一道光门',
+      splitHint: top => `${top === 'A' ? '青翼' : '橙翼'}走上门 · ${top === 'A' ? '橙翼' : '青翼'}走下门`,
+      tieHint: '双线点亮！重拍一起冲进金门爆发和弦！',
+      saveHint: '一起穿过金色窄心，可极限补结一次！',
+      mergeHint: '双翼齐飞回位，迎接下一段高潮分道',
+      perfectPop: '绝配 PERFECT', greatPop: '合拍 GREAT', knotPerfectPop: '双翼绝配 +180', knotPop: '金结和弦 +120', rescuePop: '极限补结 +60', missPop: '走音 MISS',
+      perfectLbl: '绝配', greatLbl: '合拍', missLbl: '漏拍',
+      finished: '演奏完成', perfectTitle: '灵魂同频 · 满结通关',
+      replay: '再刷 S+', reroute: '下一首', card: '生成战绩海报', challenge: '复制挑战口令', close: '关闭',
+      sync: p => `默契度 ${p}%`, accText: p => `精准 ${p}%`,
+      summary: (p, c, acc) => `精准度 ${acc}% · 双翼共过 ${p}/11 门 · 最高连击 ×${c}`,
+      details: (k, a, b, s) => `风结 ${k}/5${s ? '（含补结）' : ''} · 青翼 ${a}/11 · 橙翼 ${b}/11`,
+      best: n => `最高分 ${n}`, empty: '完成一曲即可上榜。', boardDesc: '本次游玩最高分排行（前五名）',
+      ticket: '音游默契海报', pressSave: '保存发给搭子，看看谁能打出 S+ 灵魂同频！',
+      saveBtn: '保存海报', rewardBtn: '☕ 赞赏作者', copyBtn: '复制口令',
+      invite: (tr, sc, gr, ac) => `《默契纸飞机》${tr} 我打出了 ${gr} 级（${sc} 分 / 精准 ${ac}%）！敢不敢找搭子同屏挑战？`,
+      eqLayers: ['基础鼓点', '贝斯律动', '璀璨琶音', 'FEVER 满轨'],
+      gradeSub: { 'S+': '灵魂同频', S: '默契大师', A: '节奏合拍', B: '渐入佳境', C: '再来一曲' }
+    },
+    en: {
+      brand: 'Slipstream', rhythmPill: 'Headphones On · 3 Original Dynamic Tracks', secUnit: 's', title: 'Slipstream Rhythm',
+      duo: '2P Co-op', solo: '1P Solo', board: 'High Scores',
+      paused: 'Paused', resume: 'Resume', reset: 'Restart', home: 'Tracks', start: 'Take Flight',
+      hook: 'Glide on the beat, build the groove', duoHook: 'Split on the beat · Reunite in gold',
+      instructions: 'Hold Space or screen to climb · Release to glide on the beat',
+      duoInstructions: 'A flies Jade · L flies Coral · Thread gates as the ring snaps shut',
+      touchDuo: 'Tap & hold Left / Right side · Hit gates right on the beat',
+      touchSolo: 'Hold anywhere to climb · Release to glide & unlock all 4 synth layers',
+      controls: 'A / L or Left & Right touch · Hold to climb, release to glide',
+      touchHint: 'Hold Left / Right to climb · Snap through on the beat!',
+      soloTouch: 'Hold to climb, release to glide · Hit centers on beat!',
+      green: 'Jade', orange: 'Coral', both: 'Both', space: 'Space',
+      fly: 'Hold', rising: 'Rising',
+      warm: 'Warm-up', split: 'Split!', merge: 'Rejoin', tie: 'Gold Chord!', save: 'Rescue!', landed: 'Finale',
+      warmHint: 'Ride the 4-beat intro through Gate 1 together',
+      splitHint: top => `${top === 'A' ? 'Jade' : 'Coral'} HIGH · ${top === 'A' ? 'Coral' : 'Jade'} LOW`,
+      tieHint: 'Both threads live! Converge into the Gold Portal on beat!',
+      saveHint: 'Thread the narrow golden core together to save the knot!',
+      mergeHint: 'Fly together to set up the next beat split',
+      perfectPop: 'PERFECT', greatPop: 'GREAT', knotPerfectPop: 'PERFECT KNOT +180', knotPop: 'GOLD KNOT +120', rescuePop: 'RESCUE +60', missPop: 'MISS',
+      perfectLbl: 'PERFECT', greatLbl: 'GREAT', missLbl: 'MISS',
+      finished: 'Track Complete', perfectTitle: 'FULL HARMONY · S+',
+      replay: 'Play Again', reroute: 'Next Track', card: 'Scorecard Poster', challenge: 'Copy Challenge', close: 'Close',
+      sync: p => `${p}% Sync`, accText: p => `Acc ${p}%`,
+      summary: (p, c, acc) => `Accuracy ${acc}% · ${p}/11 shared gates · Max combo ×${c}`,
+      details: (k, a, b, s) => `Knots ${k}/5${s ? ' (1 saved)' : ''} · Jade ${a}/11 · Coral ${b}/11`,
+      best: n => `Best ${n}`, empty: 'Finish a track to log a score.', boardDesc: 'Top five scores for this session',
+      ticket: 'Rhythm Flight Poster', pressSave: 'Save or share your S+ poster with your co-pilot!',
+      saveBtn: 'Save PNG', rewardBtn: 'Tip Creator', copyBtn: 'Copy Invite',
+      invite: (tr, sc, gr, ac) => `Slipstream Rhythm · ${tr}: Rank ${gr} (${sc} pts, ${ac}% acc)! Can your duo beat it?`,
+      eqLayers: ['Drums', '+ Bass', '+ Arp', 'FULL FEVER'],
+      gradeSub: { 'S+': 'Soul Sync', S: 'Maestro', A: 'In Groove', B: 'Warming Up', C: 'Keep Flying' }
+    }
+  };
+
+  let language = CFG.defaultLang === 'en' ? 'en' : 'zh';
+  let mode = 'duo';
+  let route = 0;
+  let phase = 'ready'; // ready | countdown | flying | paused | ended
+  let elapsed = 0;
+  let countdown = 0;
+  let previousFrame = 0;
+  let worldWidth = 1060;
+  const worldHeight = 460;
+  let viewHeight = 460;
+  let playOffsetY = 0;
+  let pixelScale = 1;
+  let worldScroll = 0;
+
+  let score = 0, combo = 0, topCombo = 0, pairs = 0, knots = 0, savedKnot = false;
+  let perfects = 0, greats = 0, misses = 0, totalChecks = 0;
+  let course = [], nextGate = 0, trackDuration = 26;
+  let feedback = null, particles = [], shockwaves = [];
+  let beatPulse = 0, screenShake = 0;
+  let currentStep = -1;
+  let songStartAudioTime = 0;
+
+  const heldKeys = new Set();
+  const heldPointers = new Map();
+  const planes = [
+    { y: 278, v: 0, dx: -14 },
+    { y: 306, v: 0, dx: 14 }
+  ];
+  const trails = [[], []];
+
+  // 预生成确定性星空、云朵与漂浮微尘（零闪烁抖动）
+  const STARS = Array.from({ length: 50 }, (_, i) => ({
+    rx: ((i * 73 + 19) % 100) / 100,
+    ry: ((i * 41 + 7) % 52) / 100,
+    r: 0.8 + (i % 4) * 0.45,
+    tw: i * 1.13
+  }));
+  const CLOUDS = Array.from({ length: 7 }, (_, i) => ({
+    x: i * 240 + 40,
+    y: 66 + (i % 4) * 44,
+    scale: 0.7 + (i % 3) * 0.32,
+    speed: 10 + (i % 3) * 6
+  }));
+  const MOTES = Array.from({ length: 24 }, (_, i) => ({
+    x: (i * 97) % 1200,
+    y: 50 + (i * 53) % 360,
+    r: 1.4 + (i % 3) * 0.9,
+    spd: 28 + (i % 5) * 14,
+    ph: i * 0.9
+  }));
+
+  const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+  const text = () => messages[language];
+  const track = () => TRACKS[route];
+  const theme = () => track().theme;
+  const beatSec = () => 60 / track().bpm;
+  const barSec = () => beatSec() * 4;
+  const onCourse = () => phase === 'flying' || phase === 'countdown';
+  const modalOpen = () => !id('overlay').hidden;
+  const playerX = () => worldWidth * (worldWidth < 540 ? 0.25 : 0.27);
+  const lift = pilot => (mode === 'solo'
+    ? heldKeys.has('Space') || heldKeys.has('ArrowUp')
+    : heldKeys.has(pilot ? 'KeyL' : 'KeyA')) || [...heldPointers.values()].includes(mode === 'solo' ? 0 : pilot);
+
+  function musicLayer() {
+    if (combo >= 7) return 3;
+    if (combo >= 4) return 2;
+    if (combo >= 2) return 1;
+    return 0;
+  }
+
+  // === 3. 原创多轨 Web Audio 节拍合成器 + Chroma 专属 ElevenLabs 语音/SFX 混音器 ===
+  let audio = null, masterGain = null, musicGain = null, voiceGain = null, noiseBuffer = null, soundOn = true;
+  const ELEVEN_MANIFEST = {
+    takeoff: 'audio/vo_takeoff.mp3',
+    split: 'audio/vo_split.mp3',
+    knot: 'audio/vo_knot.mp3',
+    fever: 'audio/vo_fever.mp3',
+    rescue: 'audio/vo_rescue.mp3',
+    splus: 'audio/vo_splus.mp3',
+    sfxKnot: 'audio/sfx_knot.mp3',
+    sfxWhoosh: 'audio/sfx_whoosh.mp3'
+  };
+  const elevenRaw = {};
+  const elevenBuffers = {};
+  let elevenFetchStarted = false, elevenDecoded = false, elevenReadyCount = 0, lastVoiceAt = -9, feverAnnounced = false, splitAnnounced = 0;
+
+  function prefetchElevenRaw() {
+    if (!CFG.enableElevenAudio || elevenFetchStarted || typeof fetch !== 'function') return;
+    elevenFetchStarted = true;
+    Object.entries(ELEVEN_MANIFEST).forEach(([key, relPath]) => {
+      fetch('./' + relPath).then(r => (r.ok ? r.arrayBuffer() : null)).then(ab => {
+        if (!ab) return;
+        elevenRaw[key] = ab;
+        if (audio) decodeOneEleven(key, ab);
+      }).catch(() => {});
+    });
+  }
+
+  function decodeOneEleven(key, ab) {
+    if (!audio || elevenBuffers[key]) return;
+    audio.decodeAudioData(ab.slice(0)).then(buf => {
+      if (!buf) return;
+      elevenBuffers[key] = buf;
+      elevenReadyCount += 1;
+      const pill = document.querySelector('[data-t="rhythmPill"]');
+      if (pill && elevenReadyCount >= 2) {
+        pill.textContent = language === 'zh'
+          ? '♫ 3首原创编曲 · ElevenLabs 语音与音效加持'
+          : '♫ Dynamic Rhythm · Powered by ElevenLabs Voice & SFX';
+      }
+    }).catch(() => {});
+  }
+
+  function loadElevenPack() {
+    if (!CFG.enableElevenAudio || !audio) return;
+    prefetchElevenRaw();
+    if (elevenDecoded) return;
+    elevenDecoded = true;
+    Object.entries(elevenRaw).forEach(([key, ab]) => decodeOneEleven(key, ab));
+  }
+
+  function playElevenClip(key, isVoice = true, vol = 0.92) {
+    if (!CFG.enableElevenAudio || !soundOn || !audio || !voiceGain) return false;
+    const buf = elevenBuffers[key];
+    if (!buf) return false;
+    const now = audio.currentTime;
+    if (isVoice && now - lastVoiceAt < 1.15) return false;
+    if (isVoice) lastVoiceAt = now;
+    const src = audio.createBufferSource();
+    const g = audio.createGain();
+    src.buffer = buf;
+    g.gain.setValueAtTime(vol, now);
+    src.connect(g).connect(voiceGain);
+    src.start(now);
+    // 语音播报时自动轻柔压低背景编曲（侧链闪避），让人声更通透
+    if (isVoice && musicGain) {
+      const dur = Math.min(2.4, buf.duration || 1.2);
+      musicGain.gain.cancelScheduledValues(now);
+      musicGain.gain.setValueAtTime(musicGain.gain.value, now);
+      musicGain.gain.linearRampToValueAtTime(0.62, now + 0.08);
+      musicGain.gain.linearRampToValueAtTime(1.0, now + dur + 0.15);
+    }
+    return true;
+  }
+
+  function ensureAudio() {
+    if (!soundOn || typeof window === 'undefined') return null;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!audio) {
+      audio = new AC();
+      const comp = audio.createDynamicsCompressor();
+      comp.threshold.value = -14; comp.knee.value = 18; comp.ratio.value = 5;
+      masterGain = audio.createGain();
+      masterGain.gain.value = 0.62;
+      musicGain = audio.createGain();
+      musicGain.gain.value = 1.0;
+      voiceGain = audio.createGain();
+      voiceGain.gain.value = 1.05;
+      musicGain.connect(masterGain);
+      voiceGain.connect(masterGain);
+      masterGain.connect(comp);
+      comp.connect(audio.destination);
+      const len = Math.floor(audio.sampleRate * 0.25);
+      noiseBuffer = audio.createBuffer(1, len, audio.sampleRate);
+      const data = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      loadElevenPack();
+    }
+    if (audio.state === 'suspended') audio.resume().catch(() => {});
+    return audio;
+  }
+
+  function synthKick(at, punch = 1) {
+    if (!audio || !musicGain) return;
+    const osc = audio.createOscillator(), g = audio.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(145 * punch, at);
+    osc.frequency.exponentialRampToValueAtTime(42, at + 0.11);
+    g.gain.setValueAtTime(0.42, at);
+    g.gain.exponentialRampToValueAtTime(0.001, at + 0.19);
+    osc.connect(g).connect(musicGain);
+    osc.start(at); osc.stop(at + 0.21);
+  }
+
+  function synthNoise(at, hpHz, dur, vol) {
+    if (!audio || !musicGain || !noiseBuffer) return;
+    const src = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+    src.buffer = noiseBuffer;
+    f.type = 'highpass'; f.frequency.setValueAtTime(hpHz, at);
+    g.gain.setValueAtTime(vol, at);
+    g.gain.exponentialRampToValueAtTime(0.001, at + dur);
+    src.connect(f).connect(g).connect(musicGain);
+    src.start(at); src.stop(at + dur + 0.02);
+  }
+
+  function synthTone(at, hz, dur, vol, type = 'triangle', cutoff = 2800) {
+    if (!audio || !musicGain) return;
+    const osc = audio.createOscillator(), f = audio.createBiquadFilter(), g = audio.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(hz, at);
+    f.type = 'lowpass'; f.frequency.setValueAtTime(cutoff, at);
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.linearRampToValueAtTime(vol, at + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0008, at + dur);
+    osc.connect(f).connect(g).connect(musicGain);
+    osc.start(at); osc.stop(at + dur + 0.02);
+  }
+
+  function previewTrackChime() {
+    if (!soundOn) return;
+    const a = ensureAudio();
+    if (!a) return;
+    const now = a.currentTime + 0.01;
+    const chord = track().chords[0];
+    synthTone(now, chord[0] * 2, 0.28, 0.08, track().wave, 3000);
+    synthTone(now + 0.08, chord[2] * 2, 0.36, 0.09, 'sine', 3800);
+  }
+
+  function scheduleEighthStep(stepIndex, at) {
+    if (!soundOn || !audio) return;
+    if (audio.state === 'suspended') audio.resume().catch(() => {});
+    const tr = track();
+    const stepInBar = stepIndex % 8;
+    const barIdx = Math.floor(stepIndex / 8);
+    const chordIdx = barIdx % tr.chords.length;
+    const chord = tr.chords[chordIdx];
+    const layer = musicLayer();
+
+    // Layer 0: 鼓点 + 柔和暖和弦铺底
+    if (stepInBar === 0) {
+      synthTone(at, chord[0], beatSec() * 3.6, 0.055, 'sine', 1200);
+      synthTone(at, chord[2], beatSec() * 3.4, 0.04, 'sine', 1400);
+    }
+    if (stepInBar === 0 || stepInBar === 4 || (tr.id === 2 && stepInBar === 7)) {
+      synthKick(at, stepInBar === 0 ? 1.06 : 0.94);
+    }
+    if (stepInBar === 2 || stepInBar === 6) {
+      synthNoise(at, 1400, 0.11, 0.16);
+      synthTone(at, 195, 0.06, 0.08, 'triangle', 900);
+    }
+    synthNoise(at, 6500, stepInBar % 2 === 0 ? 0.035 : 0.055, stepInBar % 2 === 0 ? 0.05 : 0.032);
+
+    // Layer 1 (Combo >= 2): 贝斯线
+    if (layer >= 1 && (stepInBar === 0 || stepInBar === 3 || stepInBar === 4 || stepInBar === 6)) {
+      const bHz = tr.bass[chordIdx] * (stepInBar === 6 ? 1.5 : 1);
+      synthTone(at, bHz, beatSec() * 0.45, 0.18, 'triangle', 680);
+    }
+    // Layer 2 (Combo >= 4): 璀璨琶音
+    if (layer >= 2) {
+      const note = chord[tr.arpPattern[stepInBar]];
+      synthTone(at, note, beatSec() * 0.36, 0.10, tr.wave, 2400);
+    }
+    // Layer 3 (Combo >= 7): 满轨高潮主旋律
+    if (layer >= 3 && (stepInBar === 0 || stepInBar === 2 || stepInBar === 3 || stepInBar === 5 || stepInBar === 6)) {
+      const lead = tr.leadNotes[(barIdx * 2 + stepInBar) % tr.leadNotes.length];
+      synthTone(at, lead, beatSec() * 0.48, 0.095, 'sine', 4200);
+      synthTone(at, lead * 0.5, beatSec() * 0.44, 0.045, 'triangle', 1800);
+    }
+  }
+
+  function playHitFx(kind) {
+    if (!soundOn || !audio) return;
+    if (audio.state === 'suspended') audio.resume().catch(() => {});
+    const now = audio.currentTime;
+    const barIdx = Math.max(0, Math.floor(elapsed / barSec()));
+    const chord = track().chords[barIdx % track().chords.length];
+    if (kind === 'knotPerfect') {
+      [...chord, chord[0] * 2].forEach((hz, i) => synthTone(now + i * 0.035, hz * 1.5, 0.44, 0.13, 'triangle', 5200));
+    } else if (kind === 'knot') {
+      [chord[0], chord[2], chord[3]].forEach((hz, i) => synthTone(now + i * 0.04, hz * 1.25, 0.34, 0.11, 'triangle', 4000));
+    } else if (kind === 'perfect') {
+      synthTone(now, chord[2] * 2, 0.24, 0.13, 'sine', 5000);
+      synthTone(now + 0.03, chord[3] * 2, 0.26, 0.11, 'triangle', 5000);
+    } else if (kind === 'great') {
+      synthTone(now, chord[1] * 2, 0.18, 0.10, 'triangle', 3200);
+    } else if (kind === 'rescue') {
+      [chord[0] * 1.5, chord[2] * 1.5, chord[3] * 2].forEach((hz, i) => synthTone(now + i * 0.05, hz, 0.28, 0.11, 'triangle', 3600));
+    } else if (kind === 'miss') {
+      synthTone(now, 145, 0.14, 0.09, 'sine', 420);
+    } else if (kind === 'finishHigh') {
+      [chord[0], chord[1], chord[2], chord[3], chord[0] * 2, chord[2] * 2].forEach((hz, i) => synthTone(now + i * 0.055, hz, 0.55, 0.11, 'triangle', 4800));
+    } else if (kind === 'finishNorm') {
+      [chord[0], chord[2], chord[3]].forEach((hz, i) => synthTone(now + i * 0.07, hz, 0.45, 0.095, 'sine', 3000));
+    }
+  }
+
+  // === 4. 谱面与判定引擎 ===
+  function makeCourse() {
+    const tr = track();
+    const bSec = barSec();
+    const centers = [258, 198, 282, 224, 308, 184, 250, 196, 288, 222, 266];
+    trackDuration = Number((12 * bSec).toFixed(3));
+    return centers.map((center, i) => {
+      const time = (i + 1) * bSec;
+      const gap = FLIGHT.firstGap + (FLIGHT.lastGap - FLIGHT.firstGap) * (i / 10);
+      const g = {
+        index: i, time, beatNum: (i + 1) * 4, center, gap,
+        wave: 6 + i * 0.7, angle: i * 1.6,
+        hits: [null, null], grades: ['', ''], done: false, verdict: '', bonus: 0
+      };
+      if (mode === 'duo' && i > 0) {
+        const leg = Math.floor((i - 1) / 2);
+        if (i % 2 === 1) {
+          g.top = tr.top[leg];
+          g.center = 230 + (leg % 2 ? -14 : 14);
+          g.spread = 84 + leg * 5;
+          g.gap = 58 - leg * 1.6;
+        } else {
+          g.center = tr.joins[leg];
+          g.join = 'merge';
+          g.gap = 64 - leg * 1.5;
+        }
+      }
+      return g;
+    });
+  }
+
+  const gateX = (gate, at) => playerX() + (gate.time - at) * (FLIGHT.speed + FLIGHT.acceleration * (at / trackDuration));
+  const gateY = (gate, at) => gate.top ? gate.center : clamp(gate.center + Math.sin(at * 1.7 + gate.angle) * gate.wave, 108, 354);
+  const targetY = (gate, i, at) => {
+    const y = gateY(gate, at);
+    if (!gate.top) return y;
+    const isTop = (gate.top === 'A' ? 0 : 1) === i;
+    return y + (isTop ? -1 : 1) * gate.spread;
+  };
+
+  function calcAccuracy() {
+    if (!totalChecks) return 100;
+    return Math.round(((perfects * 1.0 + greats * 0.72) / totalChecks) * 100);
+  }
+  function calcGrade() {
+    const acc = calcAccuracy();
+    if (mode === 'duo') {
+      if (knots === 5 && acc >= 92 && misses === 0) return 'S+';
+      if (knots >= 4 && acc >= 82) return 'S';
+      if (acc >= 68) return 'A';
+      if (acc >= 48) return 'B';
+      return 'C';
+    }
+    if (acc >= 94 && misses === 0) return 'S+';
+    if (acc >= 84) return 'S';
+    if (acc >= 68) return 'A';
+    if (acc >= 48) return 'B';
+    return 'C';
+  }
+
+  function spawnBurst(x, y, colors, count = 18) {
+    if (reduced.matches) return;
+    for (let k = 0; k < count; k++) {
+      const a = (Math.PI * 2 * k) / count + Math.random() * 0.4;
+      const spd = 75 + Math.random() * 155;
+      particles.push({
+        x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
+        size: 2.6 + Math.random() * 4.2, ink: colors[k % colors.length], born: elapsed
+      });
+    }
+  }
+
+  function resolveGate(gate, at) {
+    gate.done = true;
+    nextGate += 1;
+    const hit0 = Boolean(gate.hits[0]), hit1 = Boolean(gate.hits[1]);
+    const both = hit0 && hit1;
+    const any = hit0 || hit1;
+    const bothPerfect = gate.grades[0] === 'perfect' && gate.grades[1] === 'perfect';
+
+    for (const i of [0, 1]) {
+      totalChecks += 1;
+      if (gate.grades[i] === 'perfect') perfects += 1;
+      else if (gate.grades[i] === 'great') greats += 1;
+      else misses += 1;
+    }
+
+    let earned = 0;
+    let popKind = 'missPop';
+    const px = playerX();
+    const pl = theme().planes;
+
+    if (both) {
+      pairs += 1;
+      combo += 1;
+      topCombo = Math.max(topCombo, combo);
+      const basePts = bothPerfect ? 150 : 100;
+      earned = basePts + Math.min(8, combo - 1) * 20;
+      gate.verdict = 'pair';
+      popKind = bothPerfect ? 'perfectPop' : 'greatPop';
+
+      if (gate.top && course[gate.index + 1]) {
+        course[gate.index + 1].join = 'tie';
+      } else if (gate.join === 'tie') {
+        knots += 1;
+        const kBonus = bothPerfect ? KNOT_PERFECT : KNOT_GREAT;
+        gate.bonus = kBonus;
+        earned += kBonus;
+        popKind = bothPerfect ? 'knotPerfectPop' : 'knotPop';
+        screenShake = bothPerfect ? 6.5 : 3.5;
+        shockwaves.push({ x: px, y: gateY(gate, at), born: elapsed, color: '#ffe082', maxR: 150 });
+        spawnBurst(px, gateY(gate, at), ['#ffe082', pl[0].trail, pl[1].trail, '#ffffff'], 28);
+        playHitFx(bothPerfect ? 'knotPerfect' : 'knot');
+        playElevenClip('sfxKnot', false, 0.72);
+        if (bothPerfect && !feverAnnounced && combo < 7) playElevenClip('knot', true, 0.9);
+      } else if (gate.join === 'save' && !savedKnot && gate.core?.[0] && gate.core?.[1]) {
+        knots += 1; savedKnot = true;
+        gate.bonus = RESCUE; earned += RESCUE;
+        popKind = 'rescuePop';
+        shockwaves.push({ x: px, y: gateY(gate, at), born: elapsed, color: '#ffd36b', maxR: 120 });
+        spawnBurst(px, gateY(gate, at), ['#ffd36b', '#ffffff'], 20);
+        playHitFx('rescue');
+        playElevenClip('rescue', true, 0.92);
+      } else {
+        shockwaves.push({ x: px, y: (planes[0].y + planes[1].y) / 2, born: elapsed, color: bothPerfect ? '#ffe28a' : '#ffffff', maxR: 78 });
+        spawnBurst(px, planes[0].y, bothPerfect ? ['#ffe082', pl[0].trail, '#fff'] : [pl[0].trail], 11);
+        spawnBurst(px, planes[1].y, bothPerfect ? ['#ffe082', pl[1].trail, '#fff'] : [pl[1].trail], 11);
+        playHitFx(bothPerfect ? 'perfect' : 'great');
+      }
+      if (combo >= 7 && !feverAnnounced) {
+        feverAnnounced = true;
+        playElevenClip('fever', true, 0.96);
+      } else if (gate.index === 0 && mode === 'duo' && splitAnnounced < 1) {
+        splitAnnounced += 1;
+        playElevenClip('split', true, 0.85);
+      }
+    } else if (any) {
+      combo = 0;
+      earned = (gate.grades[0] === 'perfect' || gate.grades[1] === 'perfect') ? 45 : 25;
+      gate.verdict = 'one';
+      popKind = 'greatPop';
+      if (gate.top && !savedKnot && course[gate.index + 1]) {
+        course[gate.index + 1].join = 'save';
+      }
+      playHitFx('great');
+    } else {
+      combo = 0;
+      gate.verdict = 'miss';
+      popKind = 'missPop';
+      playHitFx('miss');
+    }
+
+    score += earned;
+    feedback = { time: at, kind: popKind, earned, isPerfect: popKind.includes('Perfect') || popKind === 'perfectPop' };
+    showRoute();
+  }
+
+  function physics(dt) {
+    const prevElapsed = elapsed;
+    elapsed = Math.min(trackDuration, elapsed + dt);
+    const spd = FLIGHT.speed + FLIGHT.acceleration * (elapsed / trackDuration);
+    worldScroll += spd * dt;
+
+    // 同步 8 分音符音乐步进与节拍脉冲
+    const eighthSec = beatSec() / 2;
+    const stepNow = Math.floor(elapsed / eighthSec);
+    if (stepNow > currentStep) {
+      const a = audio;
+      for (let s = currentStep + 1; s <= stepNow; s++) {
+        if (s % 2 === 0) beatPulse = 1;
+        if (a) {
+          const targetAt = Math.max(a.currentTime + 0.005, songStartAudioTime + s * eighthSec);
+          scheduleEighthStep(s, targetAt);
+        }
+      }
+      currentStep = stepNow;
+    }
+    beatPulse = Math.max(0, beatPulse - dt * 3.6);
+    screenShake = Math.max(0, screenShake - dt * 22);
+
+    // 弹簧物理
+    for (const [i, p] of planes.entries()) {
+      const aim = lift(i) ? FLIGHT.riseY : FLIGHT.restY;
+      const offset = mode === 'solo' ? (i ? 1 : -1) * FLIGHT.pairSpacing : 0;
+      const acc = (aim + offset - p.y) * FLIGHT.spring - p.v * FLIGHT.damping;
+      p.v += acc * dt;
+      p.y = clamp(p.y + p.v * dt, 58, 408);
+    }
+
+    // 过门判定
+    for (const gate of course) {
+      if (gate.done) continue;
+      if (prevElapsed < gate.time && elapsed >= gate.time) {
+        gate.core = [false, false];
+        for (const [i, p] of planes.entries()) {
+          const ty = targetY(gate, i, gate.time);
+          const dist = Math.abs(p.y - ty);
+          const hit = dist <= gate.gap + FLIGHT.hitMargin;
+          gate.hits[i] = hit;
+          if (hit) {
+            gate.grades[i] = dist <= gate.gap * FLIGHT.perfectRatio ? 'perfect' : 'great';
+          } else {
+            gate.grades[i] = 'miss';
+          }
+          if (gate.join === 'save' && dist <= CORE + 5) gate.core[i] = true;
+        }
+        resolveGate(gate, elapsed);
+      }
+    }
+
+    for (const pt of particles) { pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 110 * dt; }
+    particles = particles.filter(pt => elapsed - pt.born < 0.72);
+    shockwaves = shockwaves.filter(sw => elapsed - sw.born < 0.56);
+
+    if (elapsed >= trackDuration) finishFlight();
+  }
+
+  function pushTrails(dt, px0, y0, px1, y1, flowSpeed) {
+    const pts = [[px0, y0], [px1, y1]];
+    for (let i = 0; i < 2; i++) {
+      const tr = trails[i];
+      for (const pt of tr) pt.x -= flowSpeed * dt;
+      tr.push({ x: pts[i][0], y: pts[i][1] });
+      while (tr.length > 34 || (tr.length > 2 && tr[0].x < -60)) tr.shift();
+    }
+  }
+
+  function finishFlight() {
+    phase = 'ended';
+    releaseInput();
+    const gr = calcGrade();
+    playHitFx(gr === 'S+' || gr === 'S' ? 'finishHigh' : 'finishNorm');
+    if (gr === 'S+' || gr === 'S') playElevenClip('splus', true, 0.96);
+    scores[mode] = [...scores[mode], score].sort((a, b) => b - a).slice(0, 5);
+    saveScores();
+    updatePhase();
+    hud();
+    showResult();
+  }
+
+  function releaseInput() {
+    heldKeys.clear();
+    heldPointers.clear();
+    paintControls();
+  }
+
+  function startFlight(withSound = true, countBeats = 4) {
+    if (withSound) ensureAudio();
+    course = makeCourse();
+    elapsed = score = combo = topCombo = pairs = knots = nextGate = 0;
+    perfects = greats = misses = totalChecks = 0;
+    savedKnot = false;
+    feverAnnounced = false; splitAnnounced = 0;
+    feedback = null; particles = []; shockwaves = [];
+    trails[0] = []; trails[1] = [];
+    currentStep = -1; beatPulse = 0; screenShake = 0;
+    planes[0].y = 266; planes[0].v = 0;
+    planes[1].y = 294; planes[1].v = 0;
+    releaseInput();
+
+    if (countBeats > 0) {
+      phase = 'countdown';
+      countdown = countBeats * beatSec();
+      id('countdown').textContent = String(countBeats);
+      if (withSound && audio) {
+        const now = audio.currentTime + 0.02;
+        for (let b = 0; b < countBeats; b++) {
+          synthKick(now + b * beatSec(), 0.9);
+          synthTone(now + b * beatSec(), b === 0 ? 523.25 : 659.25, 0.09, 0.12, 'triangle', 3200);
+        }
+        playElevenClip('sfxWhoosh', false, 0.65);
+        playElevenClip('takeoff', true, 0.94);
+        songStartAudioTime = now + countBeats * beatSec();
+      }
+    } else {
+      phase = 'flying';
+      if (audio) songStartAudioTime = audio.currentTime;
+    }
+    updatePhase();
+    showRoute();
+    hud();
+  }
+
+  function pauseFlight() {
+    if (!onCourse()) return;
+    phase = 'paused';
+    releaseInput();
+    id('pause-track').textContent = `${language === 'zh' ? track().zhName : track().enName} · ${track().bpm} BPM`;
+    updatePhase();
+  }
+
+  // === 5. UI 更新与唱片海报风 1080×1350 战绩卡 ===
+  function updateMode() {
+    const t = text();
+    id('game').dataset.theme = String(route);
+    id('duo').setAttribute('aria-pressed', mode === 'duo');
+    id('solo').setAttribute('aria-pressed', mode === 'solo');
+    id('key-a').textContent = mode === 'solo' ? t.space : (language === 'zh' ? '青' : 'A');
+    id('key-b').textContent = language === 'zh' ? '橙' : 'L';
+    id('pilot-a').textContent = mode === 'solo' ? t.both : t.green;
+    id('pad-b').hidden = mode === 'solo';
+    id('best').textContent = t.best(scores[mode][0] || 0);
+    id('hook').textContent = mode === 'duo' ? t.duoHook : t.hook;
+    id('instructions').textContent = compact.matches
+      ? (mode === 'duo' ? t.touchDuo : t.touchSolo)
+      : (mode === 'duo' ? t.duoInstructions : t.instructions);
+    renderTrackButtons();
+    showRoute();
+  }
+
+  function renderTrackButtons() {
+    const wrap = id('track-pick');
+    wrap.replaceChildren(...TRACKS.map((tr, idx) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'song-card';
+      b.setAttribute('aria-pressed', String(idx === route));
+      b.innerHTML = `<span class="song-swatch" style="background:${tr.swatch}"></span><span class="song-name">${language === 'zh' ? tr.zhShort : tr.enShort}</span><span class="song-bpm">${tr.bpm} BPM</span>`;
+      b.onclick = () => {
+        if (onCourse()) return;
+        route = idx;
+        ready();
+        previewTrackChime();
+      };
+      return b;
+    }));
+  }
+
+  function paintControls() {
+    const t = text();
+    const aOn = lift(0), bOn = lift(1);
+    id('pad-a').classList.toggle('active', aOn);
+    id('pad-b').classList.toggle('active', bOn);
+    id('move-a').textContent = aOn ? t.rising : t.fly;
+    id('move-b').textContent = bOn ? t.rising : t.fly;
+  }
+
+  function showRoute() {
+    const t = text(), hint = document.querySelector('[data-t="controls"]');
+    const active = mode === 'duo' && onCourse();
+    id('route-strip').hidden = !active;
+    hint.textContent = compact.matches ? (mode === 'duo' ? t.touchHint : t.soloTouch) : t.controls;
+    paintControls();
+    if (!active) return;
+    const gate = course[nextGate];
+    id('gate-num').textContent = gate ? `${nextGate + 1}/11` : '11/11';
+    const cue = id('cue');
+    if (gate?.top) {
+      const labels = language === 'zh' ? [['A', '青', 'jade'], ['L', '橙', 'coral']] : [['A', 'A', 'jade'], ['L', 'L', 'coral']];
+      cue.replaceChildren(...labels.map(([code, lbl, cls]) => {
+        const b = document.createElement('b');
+        b.className = cls;
+        b.textContent = lbl + (gate.top === code ? ' ↑' : ' ↓');
+        return b;
+      }));
+      hint.textContent = t.splitHint(gate.top);
+    } else {
+      const act = gate?.join || 'warm';
+      cue.textContent = gate ? t[act] : t.landed;
+      if (gate) hint.textContent = t[act + 'Hint'];
+    }
+    id('knot-count').textContent = `${knots}/5`;
+    [...id('threads').children].forEach((m, i) => {
+      const join = course[2 * i + 2];
+      m.className = join?.bonus ? 'tied' : join?.done ? 'lost' : nextGate >= 2 * i + 1 ? 'live' : '';
+    });
+  }
+
+  function hud() {
+    const rem = Math.max(0, trackDuration - elapsed);
+    id('time-value').textContent = Math.ceil(rem);
+    id('score').textContent = score;
+    id('combo').textContent = `×${combo}`;
+    id('acc-value').textContent = `${calcAccuracy()}%`;
+    id('time-bar').style.transform = `scaleX(${trackDuration ? rem / trackDuration : 1})`;
+    id('time-bar').classList.toggle('low', rem <= 6);
+    const layer = musicLayer();
+    const bars = [...id('eq-bars').children];
+    bars.forEach((b, idx) => {
+      const active = idx <= layer;
+      b.className = active ? (layer === 3 ? 'fever' : 'on') : '';
+      b.style.height = active ? `${6 + idx * 2.8 + Math.round(beatPulse * 4)}px` : '4px';
+    });
+    id('eq-label').textContent = text().eqLayers[layer];
+  }
+
+  function updatePhase() {
+    id('launch').hidden = phase !== 'ready';
+    id('finish').hidden = phase !== 'ended';
+    id('game').dataset.phase = phase;
+    id('pause').hidden = !onCourse();
+    id('break').hidden = phase !== 'paused';
+    id('countdown').hidden = phase !== 'countdown';
+    id('hud').hidden = phase === 'ready';
+    id('best-pill').hidden = phase !== 'ready';
+    id('top-progress').hidden = !onCourse();
+    id('duo').disabled = id('solo').disabled = onCourse() || phase === 'paused';
+    id('pad-a').disabled = id('pad-b').disabled = phase === 'paused' || phase === 'ended';
+  }
+
+  function showResult() {
+    const t = text(), duo = mode === 'duo', acc = calcAccuracy(), gr = calcGrade();
+    const badge = id('grade-badge');
+    badge.textContent = gr;
+    badge.className = 'grade-orb ' + (gr === 'S+' ? 'sp' : gr.toLowerCase());
+    id('result-route').textContent = `${language === 'zh' ? track().zhName : track().enName} · ${track().bpm} BPM`;
+    id('result-title').textContent = gr === 'S+' ? t.perfectTitle : `${t.finished} · ${t.gradeSub[gr]}`;
+    id('final-score').textContent = score;
+    id('rating').textContent = duo ? `${t.sync(Math.round(pairs * 100 / course.length))} · ${t.accText(acc)}` : t.accText(acc);
+    id('stat-pf').textContent = perfects;
+    id('stat-gr').textContent = greats;
+    id('stat-ms').textContent = misses;
+    id('recap').hidden = !duo;
+    let summary = t.summary(pairs, topCombo, acc);
+    if (duo) {
+      const passed = p => course.filter(g => g.hits[p]).length;
+      summary += '\n' + t.details(knots, passed(0), passed(1), savedKnot);
+      const groups = course.filter(g => g.top).map((split, i) => {
+        const join = course[2 * i + 2], span = document.createElement('span');
+        if (join.bonus) span.className = 'tied';
+        [...split.hits, ...join.hits].forEach((hit, j) => {
+          const m = document.createElement('i');
+          if (hit) m.className = j % 2 ? 'coral' : 'jade';
+          span.append(m);
+        });
+        return span;
+      });
+      id('recap').replaceChildren(...groups);
+    }
+    id('result-summary').textContent = summary;
+  }
+
+  function updateLanguage() {
+    const t = text();
+    document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
+    document.title = t.title;
+    id('title').textContent = t.title;
+    id('language').hidden = Boolean(CFG.hideLangBtn);
+    id('language').textContent = language === 'zh' ? 'EN' : '中';
+    for (const el of document.querySelectorAll('[data-t]')) {
+      if (t[el.dataset.t] !== undefined) el.textContent = t[el.dataset.t];
+    }
+    updateMode();
+    if (phase === 'ended') showResult();
+    if (!id('board').hidden) renderBoard();
+  }
+
+  function renderBoard() {
+    id('board-description').textContent = text().boardDesc;
+    for (const k of ['duo', 'solo']) {
+      const pane = id(`scores-${k}`);
+      if (!scores[k].length) {
+        const p = document.createElement('p'); p.textContent = text().empty; pane.replaceChildren(p); continue;
+      }
+      const ol = document.createElement('ol');
+      for (const v of scores[k]) { const li = document.createElement('li'); li.textContent = String(v); ol.append(li); }
+      pane.replaceChildren(ol);
+    }
+  }
+
+  // === 6. 沉浸天空、视差群山、丝带拖尾与发光风铃门渲染 ===
+  function rrect(c, x, y, w, h, r) {
+    c.beginPath();
+    if (typeof c.roundRect === 'function') { c.roundRect(x, y, w, h, r); return; }
+    const rr = Math.min(r, w / 2, h / 2);
+    c.moveTo(x + rr, y);
+    c.arcTo(x + w, y, x + w, y + h, rr);
+    c.arcTo(x + w, y + h, x, y + h, rr);
+    c.arcTo(x, y + h, x, y, rr);
+    c.arcTo(x, y, x + w, y, rr);
+    c.closePath();
+  }
+
+  function drawSkyAndMountains(c, W, H, th, scrollX, time, pulse) {
+    // 1) 渐变天空
+    const sky = c.createLinearGradient(0, 0, 0, H);
+    for (const [stop, col] of th.sky) sky.addColorStop(stop, col);
+    c.fillStyle = sky;
+    c.fillRect(0, 0, W, H);
+
+    // 2) 星尘（夜空与暮色曲目）
+    if (th.stars > 0) {
+      c.save();
+      for (let i = 0; i < th.stars; i++) {
+        const st = STARS[i];
+        const a = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(time * 2.1 + st.tw));
+        c.fillStyle = `rgba(255, 250, 240, ${a.toFixed(2)})`;
+        c.beginPath();
+        c.arc(st.rx * W, st.ry * H, st.r, 0, Math.PI * 2);
+        c.fill();
+      }
+      c.restore();
+    }
+
+    // 3) 太阳 / 弯月 + 节拍呼吸光晕
+    const ox = th.orb.x * W, oy = th.orb.y * H, or = th.orb.r;
+    const halo = c.createRadialGradient(ox, oy, or * 0.2, ox, oy, or * (2.6 + pulse * 0.65));
+    halo.addColorStop(0, th.orb.glow);
+    halo.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = halo;
+    c.beginPath(); c.arc(ox, oy, or * (2.6 + pulse * 0.65), 0, Math.PI * 2); c.fill();
+
+    // 脉冲细光圈
+    c.save();
+    c.strokeStyle = th.orb.glow;
+    c.lineWidth = 1.6 + pulse * 2.4;
+    c.beginPath(); c.arc(ox, oy, or + 10 + pulse * 18, 0, Math.PI * 2); c.stroke();
+    c.restore();
+
+    if (th.orb.crescent) {
+      c.save();
+      c.translate(ox, oy);
+      c.rotate(-0.34);
+      const R = or, r = R * 0.86, d = R * 0.42;
+      const ix = (R * R - r * r + d * d) / (2 * d);
+      const iy = Math.sqrt(Math.max(0, R * R - ix * ix));
+      const a1 = Math.atan2(iy, ix);
+      const b1 = Math.atan2(iy, ix - d);
+      c.fillStyle = th.orb.core;
+      c.beginPath();
+      c.arc(0, 0, R, a1, Math.PI * 2 - a1, false);
+      c.arc(d, 0, r, -b1, b1, true);
+      c.closePath();
+      c.fill();
+      c.restore();
+    } else {
+      c.fillStyle = th.orb.core;
+      c.beginPath(); c.arc(ox, oy, or, 0, Math.PI * 2); c.fill();
+    }
+
+    // 4) 新海诚风平底柔云带（告别圆球剪贴画云！）
+    c.save();
+    for (const cl of CLOUDS) {
+      const span = W + 340;
+      const cx = ((cl.x - scrollX * 0.06 - time * cl.speed) % span + span) % span - 170;
+      const cy = cl.y * (H / worldHeight) * 0.85;
+      const s = cl.scale;
+      const w = 132 * s, h = 22 * s;
+      const cg = c.createLinearGradient(cx, cy - h * 1.4, cx, cy + h * 0.3);
+      cg.addColorStop(0, th.cloud);
+      cg.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = cg;
+      c.beginPath();
+      c.moveTo(cx - w * 0.62, cy + 2);
+      c.quadraticCurveTo(cx - w * 0.36, cy - h * 1.05, cx - w * 0.08, cy - h * 0.68);
+      c.quadraticCurveTo(cx + w * 0.14, cy - h * 1.55, cx + w * 0.36, cy - h * 0.52);
+      c.quadraticCurveTo(cx + w * 0.56, cy - h * 0.82, cx + w * 0.68, cy + 2);
+      c.closePath();
+      c.fill();
+    }
+    c.restore();
+
+    // 5) 四层锐利山脊剪影 + 层次空气薄雾 + 前景松林轮廓（纪念碑谷 × Alto's Odyssey 质感）
+    const tri = x => 1 - Math.abs(((x % 2) + 2) % 2 - 1);
+    const layerSpecs = [
+      { base: 0.66, amp: 66, freq: 0.0028, spd: 0.08, seed: 0.35 },
+      { base: 0.74, amp: 52, freq: 0.0038, spd: 0.19, seed: 1.42 },
+      { base: 0.83, amp: 38, freq: 0.0052, spd: 0.36, seed: 2.75 },
+      { base: 0.91, amp: 24, freq: 0.0074, spd: 0.62, seed: 0.92 }
+    ];
+    layerSpecs.forEach((sp, idx) => {
+      c.beginPath();
+      c.moveTo(0, H);
+      const step = Math.max(8, Math.round(W / 96));
+      for (let x = 0; x <= W + step; x += step) {
+        const wx = x + scrollX * sp.spd;
+        const ridge = tri(wx * sp.freq + sp.seed) * sp.amp
+          + tri(wx * sp.freq * 2.31 + sp.seed * 1.7) * (sp.amp * 0.34)
+          + Math.sin(wx * sp.freq * 1.1) * (sp.amp * 0.14);
+        const y = H * sp.base - ridge + sp.amp * 0.48;
+        c.lineTo(x, y);
+      }
+      c.lineTo(W, H);
+      c.closePath();
+      c.fillStyle = th.ridges[idx];
+      c.fill();
+
+      // 层间柔和晨雾 / 暮色空气透视
+      if (idx === 0 || idx === 1) {
+        const fog = c.createLinearGradient(0, H * (sp.base - 0.1), 0, H * (sp.base + 0.18));
+        fog.addColorStop(0, 'rgba(255,255,255,0)');
+        fog.addColorStop(1, th.haze);
+        c.fillStyle = fog;
+        c.fillRect(0, H * (sp.base - 0.1), W, H * 0.28);
+      }
+
+      // 最前景山脊点缀极简松树剪影
+      if (idx === 3) {
+        c.fillStyle = th.ridges[3];
+        const treeGap = 38;
+        const startSlot = Math.floor((scrollX * sp.spd) / treeGap) - 1;
+        const count = Math.ceil(W / treeGap) + 3;
+        for (let k = 0; k < count; k++) {
+          const slot = startSlot + k;
+          if ((slot * 17 + 5) % 3 !== 0) continue;
+          const wx = slot * treeGap + ((slot * 29) % 14);
+          const sx = wx - scrollX * sp.spd;
+          const ridge = tri(wx * sp.freq + sp.seed) * sp.amp
+            + tri(wx * sp.freq * 2.31 + sp.seed * 1.7) * (sp.amp * 0.34)
+            + Math.sin(wx * sp.freq * 1.1) * (sp.amp * 0.14);
+          const gy = H * sp.base - ridge + sp.amp * 0.48;
+          const thH = 12 + Math.abs((slot * 13) % 10);
+          c.beginPath();
+          c.moveTo(sx, gy - thH);
+          c.lineTo(sx - thH * 0.34, gy + 3);
+          c.lineTo(sx + thH * 0.34, gy + 3);
+          c.closePath();
+          c.fill();
+        }
+      }
+    });
+  }
+
+  function drawOrigamiPlane(c, x, y, ang, pal, s = 1, fever = false) {
+    c.save();
+    c.translate(x, y);
+    c.rotate(ang);
+    c.scale(s, s);
+
+    // 柔光外晕（确保在清晨和星夜都一眼清晰）
+    const aura = c.createRadialGradient(0, 0, 2, 0, 0, fever ? 34 : 26);
+    aura.addColorStop(0, fever ? 'rgba(255,226,138,0.65)' : pal.glow);
+    aura.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = aura;
+    c.beginPath(); c.arc(0, 0, fever ? 34 : 26, 0, Math.PI * 2); c.fill();
+
+    // 上翼（受光高光面）
+    c.beginPath(); c.moveTo(-22, -12); c.lineTo(28, -1); c.lineTo(-9, 1.5); c.closePath();
+    c.fillStyle = pal.light; c.fill();
+
+    // 下翼（主色面）
+    c.beginPath(); c.moveTo(-9, 1.5); c.lineTo(28, -1); c.lineTo(-15, 15); c.closePath();
+    c.fillStyle = pal.body; c.fill();
+
+    // 内折暗面（立体折纸质感）
+    c.beginPath(); c.moveTo(-9, 1.5); c.lineTo(28, -1); c.lineTo(-3, 7.5); c.closePath();
+    c.fillStyle = pal.dark; c.fill();
+
+    // 清晰高光折痕
+    c.beginPath(); c.moveTo(-10, 1.4); c.lineTo(27.5, -1);
+    c.strokeStyle = 'rgba(255,255,255,0.92)'; c.lineWidth = 1.3; c.stroke();
+
+    c.restore();
+  }
+
+  function drawRibbonTrail(c, pts, col, fever) {
+    if (pts.length < 3) return;
+    const head = pts[pts.length - 1], tail = pts[0];
+    c.save();
+    // 1) 连续柔光锥形丝带（平滑无颗粒断点）
+    const leftSide = [], rightSide = [];
+    for (let k = 0; k < pts.length; k++) {
+      const t = k / (pts.length - 1);
+      const prev = pts[Math.max(0, k - 1)];
+      const next = pts[Math.min(pts.length - 1, k + 1)];
+      const dx = next.x - prev.x, dy = next.y - prev.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len, ny = dx / len;
+      const halfW = (0.4 + t * t * (fever ? 5.2 : 3.8));
+      leftSide.push([pts[k].x + nx * halfW, pts[k].y + ny * halfW]);
+      rightSide.push([pts[k].x - nx * halfW, pts[k].y - ny * halfW]);
+    }
+    const grad = c.createLinearGradient(tail.x, tail.y, head.x, head.y);
+    grad.addColorStop(0, 'rgba(255,255,255,0)');
+    grad.addColorStop(0.55, col);
+    grad.addColorStop(1, fever ? '#ffe89e' : '#ffffff');
+    c.globalAlpha = fever ? 0.82 : 0.68;
+    c.fillStyle = grad;
+    c.beginPath();
+    c.moveTo(leftSide[0][0], leftSide[0][1]);
+    for (let k = 1; k < leftSide.length; k++) c.lineTo(leftSide[k][0], leftSide[k][1]);
+    for (let k = rightSide.length - 1; k >= 0; k--) c.lineTo(rightSide[k][0], rightSide[k][1]);
+    c.closePath();
+    c.fill();
+
+    // 2) 细亮白丝芯线
+    const coreGrad = c.createLinearGradient(tail.x, tail.y, head.x, head.y);
+    coreGrad.addColorStop(0, 'rgba(255,255,255,0)');
+    coreGrad.addColorStop(0.6, 'rgba(255,255,255,0.45)');
+    coreGrad.addColorStop(1, 'rgba(255,255,255,0.95)');
+    c.strokeStyle = coreGrad;
+    c.lineWidth = fever ? 2.1 : 1.4;
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    c.beginPath();
+    c.moveTo(pts[0].x, pts[0].y);
+    for (let k = 1; k < pts.length; k++) c.lineTo(pts[k].x, pts[k].y);
+    c.stroke();
+    c.restore();
+  }
+
+  function drawBadge(x, y, i, r = 11.5) {
+    const pal = theme().planes[i];
     ctx.save();
-    ctx.beginPath(); ctx.arc(sunX-2,134,67,0,Math.PI*2); ctx.clip();
-    for (let y = 75; y <= 206; y += 4) {
-      line([[sunX-75,y],[sunX+79,y]],y > 147 ? '#dfb97570' : '#fff5cc50',.8);
-    }
+    ctx.fillStyle = 'rgba(10, 16, 32, 0.72)';
+    ctx.beginPath(); ctx.arc(x, y, r + 1.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = pal.trail; ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `800 ${Math.round(r * 1.05)}px "PingFang SC","Microsoft YaHei",sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(language === 'zh' ? (i ? '橙' : '青') : (i ? 'L' : 'A'), x, y + 0.5);
     ctx.restore();
-    for (let i = 0; i < 1750; i += 1) {
-      const x = rand() * worldWidth;
-      const y = rand() * 460;
-      if (i % 4 === 0) disk(x,y,.65,'#54776126');
-      else disk(x,y,.65,'#f7fae26b');
-    }
+  }
 
+  function drawApproachRing(x, y, timeUntil, color, gap) {
+    const win = beatSec() * 2.2;
+    if (timeUntil <= -0.05 || timeUntil > win) return;
+    const frac = clamp(timeUntil / win, 0, 1);
+    const targetR = gap * FLIGHT.perfectRatio;
+    const r = targetR + frac * 54;
     ctx.save();
-    ctx.globalAlpha = .5;
-    for (let i = 0; i < 13; i += 1) {
-      const x = worldWidth * (.38 + rand() * .58);
-      const y = 24 + rand() * 250;
-      const length = 14 + rand() * 65;
-      line([[x,y],[x + length * .72,y],[x + length,y-2]],i % 2 ? '#fffbe9' : '#839d7f',.9);
-    }
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = 0.25 + (1 - frac) * 0.75;
+    ctx.lineWidth = 1.8 + (1 - frac) * 2.4;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+
+    // 内圈精准甜点环
+    ctx.setLineDash([4, 4]);
+    ctx.lineWidth = 1.3;
+    ctx.globalAlpha = 0.7;
+    ctx.beginPath(); ctx.arc(x, y, targetR, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
-    drawRidge(worldWidth,ridgeFar,'#a2bbad','#749a8c75',692);
-    drawRidge(worldWidth,ridgeMid,'#779e92','#4b796e7c',117);
-    drawRidge(worldWidth,ridgeNear,'#537e6d','#29564974',451);
-    polygon([[0,436],[worldWidth*.13,452],[worldWidth*.31,433],[worldWidth*.50,446],[worldWidth*.71,428],[worldWidth*.86,436],[worldWidth,409],[worldWidth,460],[0,460]],'#365f50');
-    for (let i = 0; i < 123; i += 1) {
-      const x = rand()*worldWidth;
-      const y = 413 + rand()*62 - x/worldWidth*22;
-      const l = 4 + rand()*27;
-      line([[x,y],[x+l*.58,y-1],[x+l,y-3]],i%3 ? '#b6d4a647' : '#dce5b762',.8);
-    }
-    const haze = ctx.createLinearGradient(0,0,worldWidth * .53,0);
-    haze.addColorStop(0,'#edf0d380');
-    haze.addColorStop(1,'#edf0d300');
-    ctx.fillStyle = haze;
-    ctx.fillRect(0,0,worldWidth,worldHeight);
   }
 
-  function craft(x,y,tilt,plane,scale=1) {
+  // 唯美光幕风铃门（替代呆板实心长条！）
+  function drawPortal(x, y, gap, color, isGold, isSave, timeUntil, dimmed = false) {
     ctx.save();
-    ctx.translate(x,y);
-    ctx.rotate(tilt);
-    ctx.scale(scale,scale);
-    const silhouette = [[30,-2],[-18,-17],[-11,-4],[-24,13],[-1,8],[9,15]];
-    ctx.translate(1.8,3.7);
-    polygon(silhouette,'#163d3542');
-    ctx.translate(-1.8,-3.7);
-    polygon(silhouette,plane.hue,plane.dark,1.2);
-    polygon([[30,-2],[-18,-17],[-11,-4],[3,2]],plane.light);
-    polygon([[30,-2],[3,2],[-1,8],[9,15]],plane.dark);
-    polygon([[3,2],[-11,-4],[-24,13],[-1,8]],plane.hue);
-    line([[-17,-16],[29,-2],[3,2],[-1,8]],'#fff8e1',1.1);
-    line([[-17,8],[-9,6]],'#fff5d9',1.6);
-    disk(3,-2,1.65,plane.dark);
+    if (dimmed) ctx.globalAlpha = 0.35;
+
+    // 柔光垂直风柱（上下两端自然羽化，零生硬边）
+    const topGrad = ctx.createLinearGradient(x, 0, x, Math.max(1, y - gap));
+    topGrad.addColorStop(0, 'rgba(255,255,255,0)');
+    topGrad.addColorStop(1, isGold ? 'rgba(255,222,125,0.42)' : 'rgba(255,255,255,0.28)');
+    ctx.fillStyle = topGrad;
+    ctx.fillRect(x - 1.5, 0, 3, Math.max(0, y - gap));
+
+    const botGrad = ctx.createLinearGradient(x, y + gap, x, worldHeight);
+    botGrad.addColorStop(0, isGold ? 'rgba(255,222,125,0.42)' : 'rgba(255,255,255,0.28)');
+    botGrad.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = botGrad;
+    ctx.fillRect(x - 1.5, y + gap, 3, Math.max(0, worldHeight - (y + gap)));
+
+    // 门内发光风帘
+    const curtain = ctx.createLinearGradient(x - 18, y, x + 18, y);
+    curtain.addColorStop(0, 'rgba(255,255,255,0)');
+    curtain.addColorStop(0.5, isGold ? 'rgba(255,224,126,0.34)' : 'rgba(255,255,255,0.22)');
+    curtain.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = curtain;
+    ctx.fillRect(x - 18, y - gap, 36, gap * 2);
+
+    // 上下发光门楣光点
+    ctx.strokeStyle = isGold ? '#ffe390' : color;
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x - 15, y - gap); ctx.lineTo(x + 15, y - gap); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - 15, y + gap); ctx.lineTo(x + 15, y + gap); ctx.stroke();
+
+    // 两侧微弧光翼括弧
+    ctx.lineWidth = 1.6;
+    ctx.globalAlpha *= 0.8;
+    ctx.beginPath(); ctx.ellipse(x, y, 12, gap, 0, -Math.PI * 0.34, Math.PI * 0.34); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(x, y, 12, gap, 0, Math.PI * 0.66, Math.PI * 1.34); ctx.stroke();
+
+    if (isSave) {
+      ctx.fillStyle = 'rgba(255, 238, 156, 0.55)';
+      ctx.fillRect(x - 10, y - CORE, 20, CORE * 2);
+    }
+    if (timeUntil !== null) {
+      drawApproachRing(x, y, timeUntil, isGold ? '#ffe082' : color, gap);
+    }
     ctx.restore();
   }
 
-  return {polygon,line,disk,landscapeArt,craft};
-}
-const {polygon,line,disk,landscapeArt,craft} = artwork(ctx);
+  function drawSplitPortal(gate, x, at) {
+    const dt = gate.done ? null : gate.time - at;
+    const pl = theme().planes;
+    for (let i = 0; i < 2; i++) {
+      const y = targetY(gate, i, at);
+      const col = gate.hits[i] === false ? 'rgba(255,140,120,0.45)' : pl[i].trail;
+      ctx.save();
+      if (gate.done) ctx.globalAlpha = 0.35;
 
-function resize() {
-  const box = id('stage').getBoundingClientRect();
-  const ratio = Math.min(devicePixelRatio || 1,2);
-  canvas.width = Math.max(1,Math.round(box.width * ratio));
-  canvas.height = Math.max(1,Math.round(box.height * ratio));
-  pixelScale = canvas.height / worldHeight;
-  worldWidth = canvas.width / pixelScale;
-  landscape = document.createElement('canvas');
-  landscape.width = canvas.width;
-  landscape.height = canvas.height;
-  ctx.setTransform(pixelScale,0,0,pixelScale,0,0);
-  landscapeArt(worldWidth);
-  landscape.getContext('2d').drawImage(canvas,0,0);
-  draw(performance.now()/1000);
-}
+      // 发光门框与内部柔光
+      const curtain = ctx.createLinearGradient(x - 16, y, x + 16, y);
+      curtain.addColorStop(0, 'rgba(255,255,255,0)');
+      curtain.addColorStop(0.5, i ? 'rgba(255,156,126,0.28)' : 'rgba(62,240,192,0.28)');
+      curtain.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = curtain;
+      ctx.fillRect(x - 16, y - gate.gap, 32, gate.gap * 2);
 
-function drawWind(time) {
-  for (let i = 0; i < 18; i += 1) {
-    const drift = phase === 'flying' ? 44 : 12;
-    const x = worldWidth + 95 - ((i * 137 + time * drift) % (worldWidth + 160));
-    const y = 26 + (i * 89) % 382;
-    const width = 17 + (i * 31) % 42;
-    ctx.beginPath();
-    ctx.moveTo(x,y);
-    ctx.quadraticCurveTo(x + width*.6,y+2,x + width,y-3);
-    ctx.strokeStyle = '#fffbed8d';
-    ctx.lineWidth = i % 3 ? 1 : 1.5;
-    ctx.stroke();
-  }
-}
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x - 14, y - gate.gap); ctx.lineTo(x + 14, y - gate.gap); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x - 14, y + gate.gap); ctx.lineTo(x + 14, y + gate.gap); ctx.stroke();
 
-function gateMarker(x,y,end,ink) {
-  const sign = end < y ? -1 : 1;
-  ctx.save();
-  ctx.translate(x,y);
-  ctx.scale(1,sign);
-  const ext = Math.abs(end - y);
-  ctx.fillStyle = ink;
-  ctx.fillRect(-3,0,6,ext);
-  ctx.fillStyle = '#fff7dcb8';
-  for (let yy = 24; yy < ext; yy += 17) ctx.fillRect(-3,yy,6,3);
-  polygon([[-4,-6],[4,-6],[15,3],[13,14],[-13,14],[-15,3]],ink,'#f8e5ac',1);
-  line([[-7,6],[7,6]],'#fff4c9',1.5);
-  ctx.restore();
-}
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(x, y, 11, gate.gap, 0, -Math.PI * 0.34, Math.PI * 0.34); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(x, y, 11, gate.gap, 0, Math.PI * 0.66, Math.PI * 1.34); ctx.stroke();
+      ctx.restore();
 
-function drawGate(x,y,gap,verdict,illustration=false) {
-  const top = y-gap;
-  const bottom = y+gap;
-  const ink = verdict === 'pair' ? '#33805d' : verdict === 'miss' ? '#985748' : '#305d50';
-  ctx.save();
-  if (verdict) ctx.globalAlpha = .72;
-  ctx.fillStyle = illustration ? '#fdf4cca6' : '#faf2cf85';
-  ctx.fillRect(x-10,top,20,2*gap);
-  ctx.setLineDash([4,6]);
-  line([[x,top],[x,bottom]],'#fff9dd',1.7);
-  ctx.setLineDash([]);
-  const endpointTop = illustration ? top - 56 : 0;
-  const endpointBottom = illustration ? bottom + 49 : worldHeight;
-  gateMarker(x,top,endpointTop,ink);
-  gateMarker(x,bottom,endpointBottom,ink);
-  line([[x-18,top],[x+18,top]],'#fbf2c9',2);
-  line([[x-18,bottom],[x+18,bottom]],'#fbf2c9',2);
-  ctx.restore();
-}
-
-const pilotInk = ['#16644f','#af422b'];
-function letter(x,y,i,r=13) {
-  disk(x+1,y+2,r+1,'#173d3440');
-  disk(x,y,r+1.5,'#fff8df');
-  disk(x,y,r,pilotInk[i]);
-  ctx.fillStyle = '#fff9e8'; ctx.font = `bold ${r+3}px "Trebuchet MS",sans-serif`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(i ? 'L' : 'A',x,y+.5);
-}
-
-function splitGate(gate,x,time,illustration=false) {
-  const center = gateY(gate,time), gap = gate.gap;
-  ctx.save();
-  if (gate.done) ctx.globalAlpha = .55;
-  for (let i=0;i<2;i++) {
-    const y = targetY(gate,i,time);
-    const ink = gate.hits[i]===false ? '#75665b' : pilotInk[i];
-    const top=y-gap, bottom=y+gap;
-    const high = y<center;
-    gateMarker(x,top,high ? (illustration ? top-32 : 0) : center,ink);
-    gateMarker(x,bottom,high ? center : (illustration ? bottom+32 : 460),ink);
-    ctx.fillStyle = i ? '#ffad857d' : '#60d3ad75';
-    ctx.fillRect(x-13,top,26,2*gap);
-    ctx.setLineDash([4,5]); line([[x,top],[x,bottom]],'#fffbea',2); ctx.setLineDash([]);
-    for (const h of [top,bottom]) line([[x-18,h],[x+18,h]],'#fff3cb',2.5);
-    // A folded pennant sits beyond the crossing, never inside the hit window.
-    polygon([[x+4,y-13],[x+58,y-13],[x+48,y],[x+58,y+13],[x+4,y+13]],ink,'#fff4d7',1);
-    letter(x+26,y,i,15);
-  }
-  disk(x,center,6,'#fff0bb'); disk(x,center,3,'#8d6835');
-  ctx.restore();
-}
-
-function knotIcon(x,y,scale=1) {
-  ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale);
-  for (const sign of [-1,1]) {
-    ctx.beginPath(); ctx.moveTo(0,0);
-    ctx.bezierCurveTo(22*sign,-31,28*sign,24,0,0);
-    ctx.quadraticCurveTo(-7*sign,-5,-13*sign,12);
-    ctx.strokeStyle='#734b1c';ctx.lineWidth=6;ctx.stroke();
-    ctx.strokeStyle='#ffe098';ctx.lineWidth=3.3;ctx.stroke();
-  }
-  polygon([[0,-6],[6,0],[0,6],[-6,0]],'#fff9dc','#966328',1.2);
-  ctx.restore();
-}
-
-function goldGate(gate,x,y) {
-  const save = gate.join === 'save';
-  ctx.save();
-  if (gate.done) ctx.globalAlpha=.6;
-  const gap = gate.gap;
-  const light = ctx.createLinearGradient(x-46,y,x+26,y);
-  light.addColorStop(0,'#ffec9a00');light.addColorStop(.66,'#ffdb69d9');light.addColorStop(1,'#fff8b900');
-  ctx.fillStyle=light;
-  ctx.fillRect(x-46,y-gap,72,2*gap);
-  for (const sign of [-1,1]) {
-    const edge = y + sign*gap;
-    gateMarker(x,edge,sign<0?0:460,'#926126');
-    line([[x-20,edge],[x+20,edge]],'#ffe59b',4);
-  }
-  if (save) {
-    ctx.fillStyle='#fff7c5ef'; ctx.fillRect(x-15,y-CORE,30,CORE*2);
-    for (const sign of [-1,1]) {
-      const h = y+sign*CORE;
-      line([[x-17,h],[x+17,h]],'#76491c',5);
-      line([[x-17,h],[x+17,h]],'#ffcf5a',2.5);
+      drawBadge(x + 22, y, i, 11);
+      if (dt !== null) drawApproachRing(x, y, dt, pl[i].trail, gate.gap);
     }
   }
-  ctx.setLineDash([4,6]); line([[x,y-gap],[x,y+gap]],'#fffdf0',2); ctx.setLineDash([]);
-  knotIcon(x+30,y,1.05);
-  ctx.restore();
-}
 
-// Draw the two threads toward the next apertures. Their paths cross when pilots swap lanes.
-function guide(x,y,toX,toY,i) {
-  const dx = toX-x;
-  if (dx < 24) return;
-  ctx.save();
-  ctx.globalAlpha = Math.min(.85,dx/100);
-  ctx.beginPath(); ctx.moveTo(x,y);
-  ctx.bezierCurveTo(x+dx*.42,y,toX-dx*.45,toY,toX,toY);
-  ctx.lineWidth = 4; ctx.strokeStyle='#fffdeba8'; ctx.stroke();
-  ctx.lineWidth=1.8; ctx.strokeStyle=pilotInk[i];ctx.setLineDash([8,6]);ctx.stroke();
-  ctx.restore();
-}
+  function draw(time) {
+    const th = theme();
+    const layer = phase === 'flying' ? musicLayer() : 1;
+    const pulse = phase === 'flying'
+      ? beatPulse
+      : (reduced.matches ? 0 : 0.3 + 0.35 * Math.sin(time * (track().bpm / 60) * Math.PI));
 
-function trail(x,y,color,time,width=110) {
-  ctx.save();
-  const fade = ctx.createLinearGradient(x-width,y,x,y);
-  fade.addColorStop(0,'#ffffff00');
-  fade.addColorStop(.7,color);
-  fade.addColorStop(1,'#fff5da70');
-  for (let i = 0; i < 2; i += 1) {
-    ctx.beginPath();
-    ctx.moveTo(x-width+i*9,y+8-i*13);
-    ctx.bezierCurveTo(x-width*.64,y+Math.sin(time*1.8+i)*13,x-width*.44,y+i*9,x-16,y-i*5);
-    ctx.lineWidth = i ? 1.05 : 2.1;
-    ctx.strokeStyle = fade;
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-function drawReady(time) {
-  const mobile = worldWidth < 660 && !matchMedia('(min-width:560px) and (max-height:540px)').matches;
-  const x = worldWidth * (mobile ? .81 : .73);
-  const y = mobile ? 312 : 222;
-  const gliderX = x - (mobile ? 65 : 80);
-  const offset = reduced.matches ? 0 : Math.sin(time * 1.25)*6;
-  if (mode === 'duo') {
-    const cx = mobile ? Math.min(worldWidth*.81, worldWidth-64) : worldWidth*.78, cy = mobile ? 312 : 230;
-    const preview = {center:cy, spread:mobile ? 72 : 102, wave:0, angle:0, top:routes[route].top[0], gap:mobile?44:62, hits:[null,null]};
-    const dir = preview.top==='A' ? 1:-1;
-    for (let i=0;i<2;i++) {
-      const px = cx-(mobile ? worldWidth*((i ? -dir : dir)>0 ? .24 : .43) : worldWidth*(i ? .216 : .152));
-      const py = cy + (i?1:-1)*dir*((mobile?41:54)+offset);
-      guide(px+21,py,cx,targetY(preview,i,0),i);
-      trail(px,py,i?'#f7d18bea':'#fcffe5ee',time,mobile?90:211);
-      craft(px,py,(i?1:-1)*dir*.15,planes[i],mobile?1.02:1.62);
+    ctx.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
+    if (screenShake > 0.2 && !reduced.matches) {
+      ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
     }
-    splitGate(preview,cx,0,true);
-    if (worldWidth>930) {
-      ctx.save();ctx.globalAlpha=.77;
-      const far=worldWidth*.946;
-      drawGate(far,cy,55,'',true);knotIcon(far,cy,.91);ctx.restore();
+
+    drawSkyAndMountains(ctx, worldWidth, viewHeight, th, worldScroll, time, pulse);
+
+    // 漂浮风尘 / 萤火微粒
+    ctx.save();
+    ctx.fillStyle = th.mote;
+    for (const m of MOTES) {
+      const mx = ((m.x - worldScroll * 0.55 - time * m.spd) % (worldWidth + 40) + (worldWidth + 40)) % (worldWidth + 40) - 20;
+      const my = (m.y / worldHeight) * viewHeight + Math.sin(time * 1.6 + m.ph) * 14;
+      ctx.globalAlpha = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(time * 2.5 + m.ph));
+      ctx.beginPath(); ctx.arc(mx, my, m.r, 0, Math.PI * 2); ctx.fill();
     }
-    return;
-  }
-  drawGate(x,y,68,'',true);
-  if (!mobile) {
-    ctx.save(); ctx.globalAlpha = .38;
-    drawGate(worldWidth * .94,195,49,'',true);
+    ctx.restore();
+
+    // FEVER 满轨极光流光
+    if (phase === 'flying' && layer === 3) {
+      ctx.save();
+      const aurora = ctx.createLinearGradient(0, 0, worldWidth, viewHeight * 0.5);
+      aurora.addColorStop(0, 'rgba(255, 224, 130, 0)');
+      aurora.addColorStop(0.5, `rgba(255, 224, 130, ${0.14 + pulse * 0.1})`);
+      aurora.addColorStop(1, 'rgba(62, 240, 192, 0)');
+      ctx.fillStyle = aurora;
+      ctx.fillRect(0, 0, worldWidth, viewHeight);
+      ctx.restore();
+    }
+
+    // 切入核心玩法坐标系（竖屏自动留白居中，保证超过2秒视野与完美构图）
+    ctx.save();
+    ctx.translate(0, playOffsetY);
+
+    // 开屏实时双机伴飞演示（纯净画面 + 零折角连续丝带）
+    if (phase === 'ready') {
+      const isPortrait = viewHeight > worldHeight + 40;
+      const baseX = isPortrait ? worldWidth * 0.62 : worldWidth * 0.74;
+      const baseY = isPortrait ? -playOffsetY * 0.35 + 140 : 220;
+      const off = reduced.matches ? 0 : Math.sin(time * 1.9) * 14;
+      const p0x = baseX - 8, p0y = baseY - 26 + off;
+      const p1x = baseX - 58, p1y = baseY + 30 - off;
+      const readyT0 = Array.from({ length: 30 }, (_, k) => {
+        const back = (29 - k) * 7.5;
+        const o = reduced.matches ? 0 : Math.sin((time - back / 145) * 1.9) * 14;
+        return { x: p0x - 14 - back, y: baseY - 26 + o };
+      });
+      const readyT1 = Array.from({ length: 30 }, (_, k) => {
+        const back = (29 - k) * 7.5;
+        const o = reduced.matches ? 0 : Math.sin((time - back / 145) * 1.9) * 14;
+        return { x: p1x - 14 - back, y: baseY + 30 - o };
+      });
+      drawRibbonTrail(ctx, readyT0, th.planes[0].trail, false);
+      drawRibbonTrail(ctx, readyT1, th.planes[1].trail, false);
+      drawOrigamiPlane(ctx, p0x, p0y, -0.09 + Math.cos(time * 1.9) * 0.06, th.planes[0], 1.24, false);
+      drawOrigamiPlane(ctx, p1x, p1y, 0.05 - Math.cos(time * 1.9) * 0.06, th.planes[1], 1.15, false);
+      ctx.restore();
+      return;
+    }
+
+    // 判定参考线 + 底部四拍节拍星点刻度
+    if (phase === 'flying' || phase === 'countdown') {
+      const px = playerX();
+      ctx.save();
+      const lineGrad = ctx.createLinearGradient(px, 36, px, worldHeight - 24);
+      lineGrad.addColorStop(0, 'rgba(255,255,255,0)');
+      lineGrad.addColorStop(0.5, `rgba(255,255,255,${0.26 + pulse * 0.28})`);
+      lineGrad.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.strokeStyle = lineGrad;
+      ctx.lineWidth = 1.6; ctx.setLineDash([5, 7]);
+      ctx.beginPath(); ctx.moveTo(px, 36); ctx.lineTo(px, worldHeight - 24); ctx.stroke();
+      ctx.setLineDash([]);
+
+      const bSec = beatSec();
+      const spd = FLIGHT.speed + FLIGHT.acceleration * (elapsed / trackDuration);
+      const firstBeat = Math.max(0, Math.floor(elapsed / bSec));
+      for (let b = firstBeat; b <= firstBeat + 14; b++) {
+        const bx = px + (b * bSec - elapsed) * spd;
+        if (bx < 0 || bx > worldWidth) continue;
+        const downbeat = b % 4 === 0;
+        ctx.fillStyle = downbeat ? 'rgba(255,224,130,0.88)' : 'rgba(255,255,255,0.34)';
+        const r = downbeat ? 3.5 : 1.8;
+        ctx.beginPath(); ctx.arc(bx, worldHeight - 16, r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 下一道门柔光引导虚线
+    const target = course[nextGate];
+    if (mode === 'duo' && target) {
+      const gx = gateX(target, elapsed);
+      for (const [i, p] of planes.entries()) {
+        const ty = targetY(target, i, elapsed);
+        if (gx - (playerX() + p.dx) > 26) {
+          ctx.save();
+          ctx.strokeStyle = th.planes[i].trail;
+          ctx.globalAlpha = 0.45;
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([6, 7]);
+          ctx.beginPath(); ctx.moveTo(playerX() + p.dx + 22, p.y); ctx.lineTo(gx, ty); ctx.stroke();
+          ctx.restore();
+        }
+      }
+    }
+
+    // 所有可见光门
+    for (const gate of course) {
+      const gx = gateX(gate, elapsed);
+      if (gx < -70 || gx > worldWidth + 60) continue;
+      if (gate.top) {
+        drawSplitPortal(gate, gx, elapsed);
+      } else {
+        const isGold = gate.join === 'tie' || gate.join === 'save';
+        const col = gate.verdict === 'pair' ? '#5ef5cc' : gate.verdict === 'miss' ? '#ff8b7d' : (isGold ? '#ffe082' : '#ffffff');
+        drawPortal(gx, gateY(gate, elapsed), gate.gap, col, isGold, gate.join === 'save', gate.done ? null : gate.time - elapsed, gate.done);
+      }
+    }
+
+    // 冲击波与光点粒子
+    for (const sw of shockwaves) {
+      const age = (elapsed - sw.born) / 0.56;
+      ctx.save();
+      ctx.strokeStyle = sw.color;
+      ctx.globalAlpha = (1 - age) * 0.9;
+      ctx.lineWidth = 4.5 * (1 - age);
+      ctx.beginPath(); ctx.arc(sw.x, sw.y, 20 + age * (sw.maxR || 110), 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+    for (const pt of particles) {
+      ctx.save();
+      ctx.globalAlpha = clamp(1 - (elapsed - pt.born) / 0.72, 0, 1);
+      ctx.fillStyle = pt.ink;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // 丝带拖尾 + 立体折纸飞机
+    const fever = phase === 'flying' && layer === 3;
+    drawRibbonTrail(ctx, trails[0], th.planes[0].trail, fever);
+    drawRibbonTrail(ctx, trails[1], th.planes[1].trail, fever);
+    for (const [i, p] of planes.entries()) {
+      const x = playerX() + p.dx;
+      drawOrigamiPlane(ctx, x, p.y, clamp(p.v / 640, -0.42, 0.42), th.planes[i], 1.06, fever);
+      if (mode === 'duo') drawBadge(playerX() - 44, p.y, i, 10.5);
+    }
+
+    // 精致判定浮字（无笨重方框！）
+    if (feedback && elapsed - feedback.time < 1.0) {
+      const age = elapsed - feedback.time;
+      const t = text();
+      const label = feedback.earned ? `${t[feedback.kind]}  +${feedback.earned}` : t[feedback.kind];
+      const y = 92 - age * 22;
+      ctx.save();
+      ctx.globalAlpha = clamp((1.0 - age) * 3.2, 0, 1);
+      ctx.font = '800 18px "PingFang SC","Microsoft YaHei",sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.shadowColor = feedback.isPerfect ? 'rgba(255,217,125,0.85)' : 'rgba(10,18,36,0.7)';
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = feedback.isPerfect ? '#ffe699' : (feedback.earned ? '#ffffff' : '#ff9a8b');
+      ctx.fillText(label, worldWidth / 2, y);
+      ctx.restore();
+    }
     ctx.restore();
   }
-  trail(gliderX,y-20+offset,'#fff8dbcf',time,mobile ? 110 : 176);
-  trail(gliderX-31,y+39-offset,'#f4d591de',time,mobile ? 108 : 168);
-  craft(gliderX,y-20+offset,-.10,planes[0],mobile ? 1.02 : 1.45);
-  craft(gliderX-31,y+39-offset,.06,planes[1],mobile ? .98 : 1.37);
-  ctx.save();
-  ctx.strokeStyle = '#fff7d9df';
-  ctx.lineWidth = 1;
-  for (const [sx,sy] of [[x+(mobile ? 18 : 32),y-38],[gliderX-37,y-52],[gliderX-8,y+61]]) {
-    line([[sx-4,sy],[sx+4,sy]],'#fff7d9dc');
-    line([[sx,sy-4],[sx,sy+4]],'#fff7d9dc');
-  }
-  ctx.restore();
-}
 
-function drawFeedback() {
-  if (!feedback) return;
-  const age = elapsed - feedback.time;
-  if (age > 1.2) return;
-  const t = text();
-  const label = feedback.earned ? `${t[feedback.kind]}  +${feedback.earned}` : t.miss;
-  const x = mode === 'duo' ? worldWidth/2 : Math.min(worldWidth - 100,Math.max(100,playerX()+64));
-  const y = (mode === 'duo' ? 424 : 44) - (reduced.matches ? 0 : 8 * age);
-  ctx.save();
-  ctx.globalAlpha = clamp((1.2-age)*4,0,1);
-  ctx.font = 'bold 16px "Trebuchet MS", "Microsoft YaHei", Arial, sans-serif';
-  const width = ctx.measureText(label).width + 26;
-  ctx.fillStyle = '#183d35';
-  ctx.beginPath(); ctx.roundRect(x-width/2,y-15,width,28,5); ctx.fill();
-  ctx.fillStyle = '#fff9e8';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(label,x,y);
-  ctx.restore();
-}
+  // === 7. 唱片海报风 1080×1350 音游战绩卡 ===
+  function showTicket(copyMsg = '') {
+    const t = text(), duo = mode === 'duo', acc = calcAccuracy(), gr = calcGrade();
+    const tr = track(), th = tr.theme;
+    const trName = language === 'zh' ? tr.zhName : tr.enName;
+    const sheet = document.createElement('canvas');
+    sheet.width = 1080; sheet.height = 1350;
+    const g = sheet.getContext('2d');
+    g.scale(3, 3); // 360 × 450 逻辑坐标
 
-function draw(time) {
-  if (!landscape) return;
-  ctx.setTransform(1,0,0,1,0,0);
-  ctx.drawImage(landscape,0,0);
-  ctx.setTransform(pixelScale,0,0,pixelScale,0,0);
-  if (!reduced.matches) drawWind(phase === 'ready' ? time : elapsed);
-  if (phase === 'ready') { drawReady(time); return; }
-  const target = course[nextGate];
-  if (mode === 'duo' && target) {
-    for (const [i,plane] of planes.entries()) {
-      const offset = target.top ? 0 : (i ? 1 : -1)*FLIGHT.pairSpacing;
-      guide(playerX()+plane.dx+22,plane.y,gateX(target,elapsed),targetY(target,i,elapsed)+offset,i);
+    const print = (s, x, y, sz, col = '#fff', align = 'left', weight = '700', max = 315) => {
+      g.fillStyle = col;
+      g.font = `${weight} ${sz}px "PingFang SC","Microsoft YaHei",sans-serif`;
+      g.textAlign = align;
+      g.fillText(s, x, y, max);
+    };
+
+    // 底部深色主题底板
+    g.fillStyle = th.posterBg;
+    g.fillRect(0, 0, 360, 450);
+
+    // 上半幅（248px高）绘制专属昼夜天空、星月与双机光带海报主视觉！
+    g.save();
+    g.beginPath(); g.rect(0, 0, 360, 250); g.clip();
+    drawSkyAndMountains(g, 360, 250, th, 160, 1.5, 0.45);
+    // 优雅光带与双机
+    const demoT0 = Array.from({ length: 24 }, (_, k) => ({ x: 18 + k * 5.2, y: 122 + Math.sin(k * 0.25) * 14 - k * 0.6 }));
+    const demoT1 = Array.from({ length: 24 }, (_, k) => ({ x: 40 + k * 5.6, y: 158 - Math.sin(k * 0.22) * 12 - k * 0.3 }));
+    drawRibbonTrail(g, demoT0, th.planes[0].trail, gr === 'S+');
+    drawRibbonTrail(g, demoT1, th.planes[1].trail, gr === 'S+');
+    drawOrigamiPlane(g, 142, 108, -0.14, th.planes[0], 1.15, gr === 'S+');
+    drawOrigamiPlane(g, 174, 152, 0.05, th.planes[1], 1.08, gr === 'S+');
+    // 底部渐隐融合到底板
+    const fade = g.createLinearGradient(0, 185, 0, 250);
+    fade.addColorStop(0, 'rgba(12,18,34,0)');
+    fade.addColorStop(1, th.posterBg);
+    g.fillStyle = fade;
+    g.fillRect(0, 185, 360, 66);
+    g.restore();
+
+    // 左上角海报曲名与标题
+    print(t.title, 22, 34, 21, '#ffffff', 'left', '800');
+    print(`${trName}  ·  ${tr.bpm} BPM`, 22, 52, 10.5, 'rgba(255,255,255,0.82)', 'left', '600');
+
+    // 右上角箔金评级徽章
+    g.save();
+    const grad = g.createLinearGradient(278, 18, 338, 78);
+    if (gr === 'S+') { grad.addColorStop(0, '#fff3bf'); grad.addColorStop(1, '#f0b238'); }
+    else if (gr === 'S') { grad.addColorStop(0, '#69f7d0'); grad.addColorStop(1, '#19a384'); }
+    else { grad.addColorStop(0, 'rgba(255,255,255,0.24)'); grad.addColorStop(1, 'rgba(255,255,255,0.1)'); }
+    g.fillStyle = grad;
+    rrect(g, 278, 18, 60, 60, 16); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 1.5; g.stroke();
+    print(gr, 308, 59, 29, (gr === 'S+' || gr === 'S') ? '#131d33' : '#ffffff', 'center', '900');
+    g.restore();
+
+    // 下半幅极简高级数据排版
+    print(String(score), 22, 286, 46, '#ffffff', 'left', '900');
+    print(duo ? t.sync(Math.round(100 * pairs / course.length)) : t.accText(acc), 338, 266, 16, '#ffe082', 'right', '800');
+    print(`${t.accText(acc)}  ·  ${t.gradeSub[gr]}`, 338, 286, 12, 'rgba(255,255,255,0.78)', 'right', '600');
+
+    // 三档判定胶囊条
+    g.fillStyle = 'rgba(255,255,255,0.07)';
+    rrect(g, 22, 302, 316, 34, 10); g.fill();
+    print(`${t.perfectLbl}  ${perfects}`, 44, 323, 12, '#ffe082', 'left', '700');
+    print(`${t.greatLbl}  ${greats}`, 180, 323, 12, '#5ef5cc', 'center', '700');
+    print(`${t.missLbl}  ${misses}`, 316, 323, 12, '#ff9c7e', 'right', '700');
+
+    // 11道门音游节拍谱柱
+    for (const [j, gate] of course.entries()) {
+      for (const [i, hit] of gate.hits.entries()) {
+        g.fillStyle = gate.grades[i] === 'perfect' ? '#ffe082' : (hit ? th.planes[i].trail : 'rgba(255,255,255,0.16)');
+        rrect(g, 22 + j * 29, 348 + 11 * i, 23, 7, 3); g.fill();
+      }
+      if (gate.bonus) {
+        g.fillStyle = '#ffe082';
+        rrect(g, 22 + j * 29, 371, 23, 3, 1.5); g.fill();
+      }
     }
-  }
-  for (const gate of course) {
-    const x = gateX(gate,elapsed);
-    if (x < -65 || x > worldWidth+45) continue;
-    const y = gateY(gate,elapsed);
-    if (gate.top) splitGate(gate,x,elapsed);
-    else if (gate.join === 'tie' || gate.join === 'save') goldGate(gate,x,y);
-    else drawGate(x,y,gate.gap,gate.verdict);
-  }
-  for (const [i, plane] of planes.entries()) {
-    const x = playerX() + plane.dx;
-    if (!reduced.matches) trail(x,plane.y,i ? '#ffd2acce' : '#efffd7e0',elapsed,92);
-    craft(x,plane.y,clamp(plane.v / 670,-.40,.40),plane,1.02);
-  }
-  if (mode === 'duo') {
-    const delta = planes[0].y - planes[1].y;
-    const shift = Math.max(0, 15 - Math.abs(delta)/2) * (delta>0 ? 1 : -1);
-    planes.forEach((plane,i)=>letter(playerX()-52,plane.y+(i ? -shift : shift),i,11));
-  }
-  for (const particle of particles) {
-    ctx.globalAlpha = clamp(1 - (elapsed - particle.born) / .75,0,1);
-    disk(particle.x,particle.y,particle.size,particle.ink);
-  }
-  ctx.globalAlpha = 1;
-  drawFeedback();
-}
 
-let lastPaint = -Infinity;
-function frame(now) {
-  const dt = clamp((now-previousFrame)/1000,0,.10);
-  previousFrame = now;
-  requestAnimationFrame(frame);
-  if (document.hidden || modalOpen() || phase==='paused') return;
-  if (phase==='countdown') {
-    const digit=Math.ceil(countdown);
-    countdown=Math.max(0,countdown-dt);
-    if(!countdown){ phase='flying';updatePhase();paintControls();chime([659]); }
-    else if(Math.ceil(countdown)!==digit){id('countdown').textContent=Math.ceil(countdown);chime([440]);}
-    draw(0);return;
+    print(duo ? t.details(knots, course.filter(x => x.hits[0]).length, course.filter(x => x.hits[1]).length, savedKnot) : t.summary(pairs, topCombo, acc), 180, 400, 11.5, 'rgba(255,255,255,0.85)', 'center', '600');
+    print(`${t.brand}  ·  ${trName}`, 180, 426, 10.5, 'rgba(255,255,255,0.48)', 'center', '600');
+
+    const png = sheet.toDataURL('image/png');
+    id('ticket-image').src = png;
+    const shareText = copyMsg || t.invite(trName, score, gr, acc);
+    id('ticket-copy').hidden = !copyMsg;
+    id('ticket-copy').textContent = copyMsg;
+    id('ticket-status').textContent = '';
+
+    id('btn-save-card').onclick = () => {
+      if (xhsApi && typeof xhsApi.saveImage === 'function') {
+        try {
+          Promise.resolve(xhsApi.saveImage({ url: png, base64: png })).then(() => { id('ticket-status').textContent = '已保存到手机相册！'; }).catch(() => { id('ticket-status').textContent = '请长按海报图片保存。'; });
+          return;
+        } catch {}
+      }
+      const a = document.createElement('a'); a.href = png; a.download = `moqi-rhythm-${gr}-${score}.png`; a.click();
+      id('ticket-status').textContent = language === 'zh' ? '战绩海报已保存，快发给搭子！' : 'Poster PNG downloaded!';
+    };
+    id('btn-copy-invite').onclick = async () => {
+      if (ttApi && typeof ttApi.shareAppMessage === 'function') {
+        try { ttApi.shareAppMessage({ title: shareText, desc: t.duoHook }); } catch {}
+      }
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(shareText);
+          id('ticket-status').textContent = language === 'zh' ? '挑战口令已复制！' : 'Challenge copied!';
+          return;
+        }
+      } catch {}
+      id('ticket-status').textContent = shareText;
+    };
+    const rew = id('btn-reward-card');
+    if (rew) {
+      rew.hidden = CFG.platform !== 'xhs';
+      rew.onclick = () => {
+        const fn = xhsApi && (typeof xhsApi.reward === 'function' ? () => xhsApi.reward({}) : (xhsApi.pay && typeof xhsApi.pay.reward === 'function' ? () => xhsApi.pay.reward({}) : null));
+        if (fn) { try { Promise.resolve(fn()).then(() => { id('ticket-status').textContent = '感谢赞赏！祝天天 S+ 灵魂同频！'; }); return; } catch {} }
+        id('ticket-status').textContent = '赞赏功能将在小红书小工具内自动生效。';
+      };
+    }
+    if (ttApi && typeof ttApi.vibrateShort === 'function') { try { ttApi.vibrateShort({}); } catch {} }
+    openSheet('ticket');
   }
-  if (phase === 'flying') {
-    const steps = Math.max(1,Math.ceil(dt*120));
-    for (let i = 0; i < steps && phase === 'flying'; i += 1) physics(dt/steps);
-    if (phase === 'flying') hud();
-  } else if (now - lastPaint < 1000/12) return;
-  draw(now/1000);
-  lastPaint = now;
-}
-updateLanguage();
-updatePhase();
-hud();
-resize();
-compact.addEventListener('change',updateMode);
-new ResizeObserver(resize).observe(id('stage'));
-requestAnimationFrame(now => { previousFrame = now; frame(now); });
+
+  function seedReadyTrails(timeSec = performance.now() / 1000) {
+    const isPortrait = viewHeight > worldHeight + 40;
+    const baseX = isPortrait ? worldWidth * 0.62 : worldWidth * 0.74;
+    const baseY = isPortrait ? -playOffsetY * 0.35 + 140 : 220;
+    trails[0] = Array.from({ length: 30 }, (_, k) => {
+      const back = (29 - k) * 7.5;
+      const tBack = timeSec - back / 145;
+      const off = reduced.matches ? 0 : Math.sin(tBack * 1.9) * 14;
+      return { x: baseX - 22 - back, y: baseY - 26 + off };
+    });
+    trails[1] = Array.from({ length: 30 }, (_, k) => {
+      const back = (29 - k) * 7.5;
+      const tBack = timeSec - back / 145;
+      const off = reduced.matches ? 0 : Math.sin(tBack * 1.9) * 14;
+      return { x: baseX - 72 - back, y: baseY + 30 - off };
+    });
+  }
+
+  function resize() {
+    const w = window.innerWidth || 900;
+    const h = window.innerHeight || 560;
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.round(w * dpr));
+    canvas.height = Math.max(1, Math.round(h * dpr));
+    pixelScale = Math.min(canvas.height / worldHeight, canvas.width / 460);
+    worldWidth = canvas.width / pixelScale;
+    viewHeight = canvas.height / pixelScale;
+    playOffsetY = Math.max(0, (viewHeight - worldHeight) * 0.42);
+    if (phase === 'ready') seedReadyTrails();
+    draw(performance.now() / 1000);
+  }
+
+  function ready() {
+    phase = 'ready'; elapsed = score = combo = 0;
+    perfects = greats = misses = totalChecks = 0;
+    trackDuration = Number((12 * barSec()).toFixed(3));
+    seedReadyTrails();
+    releaseInput(); updateMode(); updatePhase(); hud();
+    draw(performance.now() / 1000);
+  }
+
+  function openSheet(name) {
+    if (modalOpen()) return;
+    id('overlay').hidden = id(name).hidden = false;
+  }
+  function closeSheet() {
+    id('overlay').hidden = id('board').hidden = id('ticket').hidden = true;
+  }
+
+  // 事件绑定
+  for (const p of ['board', 'ticket']) id(p).addEventListener('click', e => { if (e.target.closest('.board-close')) closeSheet(); });
+  id('overlay').addEventListener('click', e => { if (e.target === id('overlay')) closeSheet(); });
+  id('sound').addEventListener('click', () => {
+    soundOn = !soundOn;
+    id('sound').setAttribute('aria-pressed', String(soundOn));
+    if (soundOn) { ensureAudio(); previewTrackChime(); }
+  });
+  id('language').addEventListener('click', () => { language = language === 'zh' ? 'en' : 'zh'; updateLanguage(); });
+  id('board-button').addEventListener('click', () => { pauseFlight(); renderBoard(); openSheet('board'); });
+  for (const k of ['duo', 'solo']) id(k).addEventListener('click', () => { if (!onCourse() && phase !== 'paused') { mode = k; ready(); } });
+  for (const k of ['start', 'replay', 'again']) id(k).addEventListener('click', () => startFlight(true, 4));
+  id('pause').addEventListener('click', pauseFlight);
+  id('resume').addEventListener('click', () => {
+    ensureAudio();
+    countdown = 2 * beatSec(); phase = 'countdown';
+    id('countdown').textContent = '2';
+    if (soundOn && audio) {
+      const now = audio.currentTime + 0.02;
+      for (let b = 0; b < 2; b++) {
+        synthKick(now + b * beatSec(), 0.9);
+        synthTone(now + b * beatSec(), 659.25, 0.09, 0.11, 'triangle', 3200);
+      }
+      songStartAudioTime = now + countdown - elapsed;
+    }
+    updatePhase();
+  });
+  id('leave').addEventListener('click', ready);
+  id('back-home').addEventListener('click', ready);
+  id('reroute').addEventListener('click', () => { route = (route + 1) % TRACKS.length; startFlight(true, 4); });
+  id('souvenir').addEventListener('click', () => showTicket());
+  id('challenge').addEventListener('click', () => {
+    const trName = language === 'zh' ? track().zhName : track().enName;
+    showTicket(text().invite(trName, score, calcGrade(), calcAccuracy()));
+  });
+
+  // 触控与键盘绑定
+  function bindPad(el, pilot) {
+    el.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      if (onCourse()) { el.setPointerCapture?.(e.pointerId); heldPointers.set(e.pointerId, pilot); paintControls(); }
+    });
+    const up = e => { heldPointers.delete(e.pointerId); paintControls(); };
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  }
+  bindPad(id('pad-a'), 0); bindPad(id('pad-b'), 1);
+  canvas.addEventListener('pointerdown', e => {
+    if (!onCourse()) return;
+    const rect = canvas.getBoundingClientRect();
+    const pilot = mode === 'solo' ? 0 : (e.clientX - rect.left < rect.width / 2 ? 0 : 1);
+    heldPointers.set(e.pointerId, pilot); paintControls();
+  });
+  addEventListener('pointerup', e => { heldPointers.delete(e.pointerId); paintControls(); });
+  addEventListener('pointercancel', e => { heldPointers.delete(e.pointerId); paintControls(); });
+  addEventListener('keydown', e => {
+    if (['KeyA', 'KeyL', 'Space', 'ArrowUp'].includes(e.code)) {
+      if (e.code === 'Space' || e.code === 'ArrowUp') e.preventDefault();
+      heldKeys.add(e.code); paintControls();
+    } else if (e.code === 'Enter' && (phase === 'ready' || phase === 'ended')) {
+      startFlight(true, 4);
+    } else if (e.code === 'Escape') {
+      if (modalOpen()) closeSheet(); else if (onCourse()) pauseFlight();
+    }
+  });
+  addEventListener('keyup', e => { heldKeys.delete(e.code); paintControls(); });
+  addEventListener('blur', pauseFlight);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pauseFlight(); });
+
+  function frame(now) {
+    const dt = clamp((now - previousFrame) / 1000, 0, 0.08);
+    previousFrame = now;
+    requestAnimationFrame(frame);
+    if (document.hidden || modalOpen() || phase === 'paused') return;
+
+    const tSec = now / 1000;
+    if (phase === 'ready') {
+      worldScroll += 42 * dt;
+      draw(tSec);
+      return;
+    }
+
+    if (phase === 'countdown') {
+      worldScroll += 95 * dt;
+      countdown = Math.max(0, countdown - dt);
+      const beatsLeft = Math.ceil(countdown / beatSec());
+      pushTrails(dt, playerX() + planes[0].dx - 16, planes[0].y, playerX() + planes[1].dx - 16, planes[1].y, 160);
+      if (countdown <= 0) {
+        phase = 'flying';
+        if (audio) songStartAudioTime = audio.currentTime - elapsed;
+        updatePhase(); showRoute(); paintControls();
+      } else {
+        id('countdown').textContent = String(beatsLeft);
+      }
+      draw(tSec);
+      return;
+    }
+
+    if (phase === 'flying') {
+      const steps = Math.max(1, Math.ceil(dt * 120));
+      for (let i = 0; i < steps && phase === 'flying'; i++) physics(dt / steps);
+      const spd = FLIGHT.speed + FLIGHT.acceleration * (elapsed / trackDuration);
+      pushTrails(dt, playerX() + planes[0].dx - 16, planes[0].y, playerX() + planes[1].dx - 16, planes[1].y, spd);
+      if (phase === 'flying') hud();
+    } else {
+      worldScroll += 28 * dt;
+    }
+    draw(tSec);
+  }
+
+  // 自动化验证钩子（零副作用）
+  if (typeof window !== 'undefined') {
+    window.__rhythmTest = {
+      TRACKS,
+      simulate(r, control = 'independent', intervalMs = 60) {
+        route = r; mode = control === 'solo' ? 'solo' : 'duo';
+        startFlight(false, 0);
+        const step = 120;
+        const maxSteps = Math.ceil(trackDuration * step) + 10;
+        for (let k = 0; k <= maxSteps && phase === 'flying'; k++) {
+          const g = course.find(x => !x.done);
+          if (k % Math.max(1, Math.round(intervalMs * step / 1000)) === 0 && g) {
+            const y = gateY(g, elapsed), sp = g.top && (g.top === 'A' ? -1 : 1) * g.spread;
+            heldKeys.clear();
+            if (control === 'sync' || control === 'solo') {
+              const mid = (planes[0].y + planes[1].y) / 2;
+              if (mid > y) { if (mode === 'solo') heldKeys.add('Space'); else { heldKeys.add('KeyA'); heldKeys.add('KeyL'); } }
+            } else if (control === 'independent') {
+              for (const i of [0, 1]) {
+                const off = sp ? (i ? -sp : sp) : 0;
+                if (planes[i].y > y + off) heldKeys.add(i ? 'KeyL' : 'KeyA');
+              }
+            }
+          }
+          physics(1 / step);
+        }
+        return { route: r, bpm: track().bpm, score, knots, pairs, perfects, greats, misses, acc: calcAccuracy(), grade: calcGrade(), topCombo, phase };
+      }
+    };
+  }
+
+  const hashMatch = (typeof location !== 'undefined' && location.hash || '').match(/t=([0-2])/);
+  if (hashMatch) route = Number(hashMatch[1]);
+  trackDuration = Number((12 * barSec()).toFixed(3));
+  prefetchElevenRaw();
+  updateLanguage();
+  updatePhase();
+  hud();
+  resize();
+  compact.addEventListener('change', updateMode);
+  addEventListener('resize', resize);
+  requestAnimationFrame(now => { previousFrame = now; frame(now); });
+})();
+
 </script>
+</body>
 </html>
