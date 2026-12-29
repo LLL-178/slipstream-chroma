@@ -831,11 +831,11 @@ window.__SLIP_CFG__ = { platform: 'web', defaultLang: 'en', hideLangBtn: false, 
       duo: '双人同屏', solo: '单人模式', board: '本局最高分',
       paused: '节奏暂停', resume: '接着飞', reset: '重开本曲', home: '返回选曲', start: '开始飞行',
       hook: '踩准鼓点，双翼齐飞', duoHook: '跟着鼓点分道穿门，重拍合流系金结',
-      instructions: '长按空格或屏幕爬升 · 松手滑落 · 穿心触发绝配和弦',
-      duoInstructions: '左按青翼(A) · 右按橙翼(L) · 跟着光圈收紧节奏穿门',
+      instructions: '长按空格 / W / ↑ 或屏幕爬升 · 松手滑落 · 穿心触发绝配和弦',
+      duoInstructions: '一人左右手互搏 或 两人同屏 · 左 A/W 控青翼 · 右 L/↑ 控橙翼',
       touchDuo: '手指轻按屏幕左右两侧 · 跟着节拍光圈穿门系金结',
       touchSolo: '一根手指按住爬升、松手滑落 · 卡点穿门解锁满轨配乐',
-      controls: '键盘 A / L 或点击屏幕左右两侧 · 按住爬升、松手滑落',
+      controls: '左 A/W 控青翼 · 右 L/↑ 控橙翼（一人双手 / 两人同屏均可）',
       touchHint: '按住左/右侧爬升 · 圈缩紧一瞬穿门！',
       soloTouch: '长按屏幕爬升、松手滑落 · 卡拍拿绝配！',
       green: '青翼', orange: '橙翼', both: '双翼', space: '空格',
@@ -862,14 +862,14 @@ window.__SLIP_CFG__ = { platform: 'web', defaultLang: 'en', hideLangBtn: false, 
     },
     en: {
       brand: 'Slipstream', rhythmPill: 'Headphones On · 3 Original Dynamic Tracks', secUnit: 's', title: 'Slipstream Rhythm',
-      duo: '2P Co-op', solo: '1P Solo', board: 'High Scores',
+      duo: '2-Hand / 2P', solo: '1-Key Solo', board: 'High Scores',
       paused: 'Paused', resume: 'Resume', reset: 'Restart', home: 'Tracks', start: 'Take Flight',
       hook: 'Glide on the beat, build the groove', duoHook: 'Split on the beat · Reunite in gold',
-      instructions: 'Hold Space or screen to climb · Release to glide on the beat',
-      duoInstructions: 'A flies Jade · L flies Coral · Thread gates as the ring snaps shut',
+      instructions: 'Hold Space, W, ↑ or click to climb · Release to glide on the beat',
+      duoInstructions: 'Play 2-handed solo OR 2P co-op · Left A/W (Jade) · Right L/↑ (Coral)',
       touchDuo: 'Tap & hold Left / Right side · Hit gates right on the beat',
       touchSolo: 'Hold anywhere to climb · Release to glide & unlock all 4 synth layers',
-      controls: 'A / L or Left & Right touch · Hold to climb, release to glide',
+      controls: 'Left A/W · Right L/↑ (Solo 2-hand or 2P) · Hold to climb, release to glide',
       touchHint: 'Hold Left / Right to climb · Snap through on the beat!',
       soloTouch: 'Hold to climb, release to glide · Hit centers on beat!',
       green: 'Jade', orange: 'Coral', both: 'Both', space: 'Space',
@@ -957,8 +957,9 @@ window.__SLIP_CFG__ = { platform: 'web', defaultLang: 'en', hideLangBtn: false, 
   const modalOpen = () => !id('overlay').hidden;
   const playerX = () => worldWidth * (worldWidth < 540 ? 0.25 : 0.27);
   const lift = pilot => (mode === 'solo'
-    ? heldKeys.has('Space') || heldKeys.has('ArrowUp')
-    : heldKeys.has(pilot ? 'KeyL' : 'KeyA')) || [...heldPointers.values()].includes(mode === 'solo' ? 0 : pilot);
+    ? heldKeys.has('Space') || heldKeys.has('ArrowUp') || heldKeys.has('KeyW') || heldKeys.has('KeyA') || heldKeys.has('KeyL')
+    : (pilot ? (heldKeys.has('KeyL') || heldKeys.has('ArrowUp')) : (heldKeys.has('KeyA') || heldKeys.has('KeyW'))))
+    || [...heldPointers.values()].includes(mode === 'solo' ? 0 : pilot);
 
   function musicLayer() {
     if (combo >= 7) return 3;
@@ -1481,8 +1482,8 @@ window.__SLIP_CFG__ = { platform: 'web', defaultLang: 'en', hideLangBtn: false, 
     id('game').dataset.theme = String(route);
     id('duo').setAttribute('aria-pressed', mode === 'duo');
     id('solo').setAttribute('aria-pressed', mode === 'solo');
-    id('key-a').textContent = mode === 'solo' ? t.space : (language === 'zh' ? '青' : 'A');
-    id('key-b').textContent = language === 'zh' ? '橙' : 'L';
+    id('key-a').textContent = mode === 'solo' ? t.space : (language === 'zh' ? '青' : 'A / W');
+    id('key-b').textContent = language === 'zh' ? '橙' : 'L / ↑';
     id('pilot-a').textContent = mode === 'solo' ? t.both : t.green;
     id('pad-b').hidden = mode === 'solo';
     id('best').textContent = t.best(scores[mode][0] || 0);
@@ -2392,7 +2393,7 @@ window.__SLIP_CFG__ = { platform: 'web', defaultLang: 'en', hideLangBtn: false, 
   addEventListener('pointerup', e => { heldPointers.delete(e.pointerId); paintControls(); });
   addEventListener('pointercancel', e => { heldPointers.delete(e.pointerId); paintControls(); });
   addEventListener('keydown', e => {
-    if (['KeyA', 'KeyL', 'Space', 'ArrowUp'].includes(e.code)) {
+    if (['KeyA', 'KeyW', 'KeyL', 'Space', 'ArrowUp'].includes(e.code)) {
       if (e.code === 'Space' || e.code === 'ArrowUp') e.preventDefault();
       heldKeys.add(e.code); paintControls();
     } else if (e.code === 'Enter' && (phase === 'ready' || phase === 'ended')) {
