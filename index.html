@@ -914,15 +914,15 @@ window.__SLIP_CFG__ = { platform: 'web', defaultLang: 'en', hideLangBtn: false, 
   let perfects = 0, greats = 0, misses = 0, totalChecks = 0;
   let course = [], nextGate = 0, trackDuration = 26;
   let feedback = null, particles = [], shockwaves = [];
-  let beatPulse = 0, screenShake = 0;
-  let currentStep = -1;
+  let beatPulse = 0, downbeatFlash = 0, screenShake = 0;
+  let scheduledStep = -1, visualBeat = -1;
   let songStartAudioTime = 0;
 
   const heldKeys = new Set();
   const heldPointers = new Map();
   const planes = [
-    { y: 278, v: 0, dx: -14 },
-    { y: 306, v: 0, dx: 14 }
+    { y: 278, v: 0, dx: -4 },
+    { y: 306, v: 0, dx: 4 }
   ];
   const trails = [[], []];
 
@@ -1075,12 +1075,14 @@ window.__SLIP_CFG__ = { platform: 'web', defaultLang: 'en', hideLangBtn: false, 
     if (!audio || !musicGain) return;
     const osc = audio.createOscillator(), g = audio.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(145 * punch, at);
-    osc.frequency.exponentialRampToValueAtTime(42, at + 0.11);
-    g.gain.setValueAtTime(0.42, at);
-    g.gain.exponentialRampToValueAtTime(0.001, at + 0.19);
+    osc.frequency.setValueAtTime(168 * punch, at);
+    osc.frequency.exponentialRampToValueAtTime(40, at + 0.095);
+    g.gain.setValueAtTime(0.5, at);
+    g.gain.exponentialRampToValueAtTime(0.001, at + 0.18);
     osc.connect(g).connect(musicGain);
-    osc.start(at); osc.stop(at + 0.21);
+    osc.start(at); osc.stop(at + 0.2);
+    // 清晰底鼓敲击瞬态，让低音耳机和笔记本扬声器都能一耳听清重拍！
+    synthNoise(at, 2200, 0.018, 0.09 * punch);
   }
 
   function synthNoise(at, hpHz, dur, vol) {
@@ -1126,36 +1128,63 @@ window.__SLIP_CFG__ = { platform: 'web', defaultLang: 'en', hideLangBtn: false, 
     const chordIdx = barIdx % tr.chords.length;
     const chord = tr.chords[chordIdx];
     const layer = musicLayer();
+    const upcomingGate = course[barIdx];
+    const nextIsGold = upcomingGate && (upcomingGate.join === 'tie' || upcomingGate.join === 'save');
 
-    // Layer 0: 鼓点 + 柔和暖和弦铺底
+    // === 1-2-3-DA-DA-BOOM 强卡点编曲架构 ===
+    // Beat 1 (step 0 — 每一道门精确落在此重拍！): 强重拍底鼓 + 明亮和弦重音切入 + 过门光彩微镲
     if (stepInBar === 0) {
-      synthTone(at, chord[0], beatSec() * 3.6, 0.055, 'sine', 1200);
-      synthTone(at, chord[2], beatSec() * 3.4, 0.04, 'sine', 1400);
+      synthKick(at, 1.15);
+      synthTone(at, chord[0], beatSec() * 1.4, 0.13, 'triangle', 2200);
+      synthTone(at, chord[1], beatSec() * 1.2, 0.09, 'triangle', 2600);
+      synthTone(at, chord[2], beatSec() * 1.3, 0.10, 'sine', 3000);
+      if (barIdx >= 1) synthNoise(at, 4600, 0.22, 0.075); // 过门重拍清脆小吊镲
     }
-    if (stepInBar === 0 || stepInBar === 4 || (tr.id === 2 && stepInBar === 7)) {
-      synthKick(at, stepInBar === 0 ? 1.06 : 0.94);
-    }
-    if (stepInBar === 2 || stepInBar === 6) {
-      synthNoise(at, 1400, 0.11, 0.16);
-      synthTone(at, 195, 0.06, 0.08, 'triangle', 900);
-    }
-    synthNoise(at, 6500, stepInBar % 2 === 0 ? 0.035 : 0.055, stepInBar % 2 === 0 ? 0.05 : 0.032);
 
-    // Layer 1 (Combo >= 2): 贝斯线
-    if (layer >= 1 && (stepInBar === 0 || stepInBar === 3 || stepInBar === 4 || stepInBar === 6)) {
-      const bHz = tr.bass[chordIdx] * (stepInBar === 6 ? 1.5 : 1);
-      synthTone(at, bHz, beatSec() * 0.45, 0.18, 'triangle', 680);
+    // Beat 2 (step 2): 利落军鼓拍手
+    if (stepInBar === 2) {
+      synthNoise(at, 1500, 0.11, 0.19);
+      synthTone(at, 210, 0.055, 0.10, 'triangle', 950);
     }
-    // Layer 2 (Combo >= 4): 璀璨琶音
+
+    // Beat 3 (step 4): 推进底鼓 + 轻快反拍和弦点缀
+    if (stepInBar === 4) {
+      synthKick(at, 0.96);
+      synthTone(at, chord[2], beatSec() * 0.42, 0.06, 'triangle', 2000);
+    }
+
+    // Beat 4 & 4-and (step 6, 7 — 过门前双连提示加花 "哒-哒 → 咚！" 让耳朵提前锁定重拍！)
+    if (stepInBar === 6) {
+      synthNoise(at, 1500, 0.10, 0.19);
+      synthTone(at, 225, 0.055, 0.10, 'triangle', 1000);
+      // 预备抬升音，提醒下一拍就是光门！
+      synthTone(at, chord[2] * (nextIsGold ? 1.5 : 1), beatSec() * 0.35, 0.09, 'triangle', 3200);
+    }
+    if (stepInBar === 7) {
+      // 干脆的 8 分反拍过门加花（tom + crisp snare + 引导和弦音）
+      synthKick(at, 0.85);
+      synthNoise(at, 1900, 0.075, 0.14);
+      synthTone(at, chord[3] * (nextIsGold ? 1.5 : 1), beatSec() * 0.32, 0.11, nextIsGold ? 'sine' : 'triangle', 3800);
+    }
+
+    // 清晰律动踩镲（反拍略响，带出强烈摇摆律动）
+    synthNoise(at, 7200, stepInBar % 2 === 1 ? 0.055 : 0.03, stepInBar % 2 === 1 ? 0.055 : 0.03);
+
+    // Layer 1 (Combo >= 2): 弹跳贝斯线
+    if (layer >= 1 && (stepInBar === 0 || stepInBar === 3 || stepInBar === 4 || stepInBar === 6 || stepInBar === 7)) {
+      const bHz = tr.bass[chordIdx] * (stepInBar >= 6 ? 1.5 : 1);
+      synthTone(at, bHz, beatSec() * 0.42, 0.21, 'triangle', 740);
+    }
+    // Layer 2 (Combo >= 4): 璀璨八分音符琶音
     if (layer >= 2) {
       const note = chord[tr.arpPattern[stepInBar]];
-      synthTone(at, note, beatSec() * 0.36, 0.10, tr.wave, 2400);
+      synthTone(at, note, beatSec() * 0.34, 0.105, tr.wave, 2500);
     }
     // Layer 3 (Combo >= 7): 满轨高潮主旋律
     if (layer >= 3 && (stepInBar === 0 || stepInBar === 2 || stepInBar === 3 || stepInBar === 5 || stepInBar === 6)) {
       const lead = tr.leadNotes[(barIdx * 2 + stepInBar) % tr.leadNotes.length];
-      synthTone(at, lead, beatSec() * 0.48, 0.095, 'sine', 4200);
-      synthTone(at, lead * 0.5, beatSec() * 0.44, 0.045, 'triangle', 1800);
+      synthTone(at, lead, beatSec() * 0.46, 0.10, 'sine', 4200);
+      synthTone(at, lead * 0.5, beatSec() * 0.42, 0.045, 'triangle', 1800);
     }
   }
 
@@ -1216,7 +1245,8 @@ window.__SLIP_CFG__ = { platform: 'web', defaultLang: 'en', hideLangBtn: false, 
     });
   }
 
-  const gateX = (gate, at) => playerX() + (gate.time - at) * (FLIGHT.speed + FLIGHT.acceleration * (at / trackDuration));
+  const scrollSpeed = () => 188 + route * 14;
+  const gateX = (gate, at) => playerX() + (gate.time - at) * scrollSpeed();
   const gateY = (gate, at) => gate.top ? gate.center : clamp(gate.center + Math.sin(at * 1.7 + gate.angle) * gate.wave, 108, 354);
   const targetY = (gate, i, at) => {
     const y = gateY(gate, at);
@@ -1342,27 +1372,36 @@ window.__SLIP_CFG__ = { platform: 'web', defaultLang: 'en', hideLangBtn: false, 
     showRoute();
   }
 
+  function pumpAudioLookahead(songPosSec) {
+    if (!soundOn || !audio) return;
+    const eighthSec = beatSec() / 2;
+    const totalSteps = Math.floor(trackDuration / eighthSec);
+    const scheduleUntil = Math.min(totalSteps - 1, Math.floor((songPosSec + 0.12) / eighthSec));
+    while (scheduledStep < scheduleUntil) {
+      scheduledStep += 1;
+      const exactAt = songStartAudioTime + scheduledStep * eighthSec;
+      if (exactAt >= audio.currentTime - 0.04) {
+        scheduleEighthStep(scheduledStep, Math.max(audio.currentTime + 0.002, exactAt));
+      }
+    }
+  }
+
   function physics(dt) {
     const prevElapsed = elapsed;
     elapsed = Math.min(trackDuration, elapsed + dt);
-    const spd = FLIGHT.speed + FLIGHT.acceleration * (elapsed / trackDuration);
+    const spd = scrollSpeed();
     worldScroll += spd * dt;
 
-    // 同步 8 分音符音乐步进与节拍脉冲
-    const eighthSec = beatSec() / 2;
-    const stepNow = Math.floor(elapsed / eighthSec);
-    if (stepNow > currentStep) {
-      const a = audio;
-      for (let s = currentStep + 1; s <= stepNow; s++) {
-        if (s % 2 === 0) beatPulse = 1;
-        if (a) {
-          const targetAt = Math.max(a.currentTime + 0.005, songStartAudioTime + s * eighthSec);
-          scheduleEighthStep(s, targetAt);
-        }
-      }
-      currentStep = stepNow;
+    // 120ms 硬件音频提前调度 + 零漂移视觉节拍脉冲
+    pumpAudioLookahead(elapsed);
+    const bNow = Math.floor(elapsed / beatSec());
+    if (bNow > visualBeat) {
+      visualBeat = bNow;
+      beatPulse = 1;
+      if (bNow % 4 === 0) downbeatFlash = 1;
     }
-    beatPulse = Math.max(0, beatPulse - dt * 3.6);
+    beatPulse = Math.max(0, beatPulse - dt * 4.2);
+    downbeatFlash = Math.max(0, downbeatFlash - dt * 3.8);
     screenShake = Math.max(0, screenShake - dt * 22);
 
     // 弹簧物理
@@ -1440,7 +1479,7 @@ window.__SLIP_CFG__ = { platform: 'web', defaultLang: 'en', hideLangBtn: false, 
     feverAnnounced = false; splitAnnounced = 0;
     feedback = null; particles = []; shockwaves = [];
     trails[0] = []; trails[1] = [];
-    currentStep = -1; beatPulse = 0; screenShake = 0;
+    scheduledStep = -1; visualBeat = -1; beatPulse = 0; downbeatFlash = 0; screenShake = 0;
     planes[0].y = 266; planes[0].v = 0;
     planes[1].y = 294; planes[1].v = 0;
     releaseInput();
@@ -1450,10 +1489,12 @@ window.__SLIP_CFG__ = { platform: 'web', defaultLang: 'en', hideLangBtn: false, 
       countdown = countBeats * beatSec();
       id('countdown').textContent = String(countBeats);
       if (withSound && audio) {
-        const now = audio.currentTime + 0.02;
+        const now = audio.currentTime + 0.04;
+        const countNotes = [523.25, 587.33, 659.25, 783.99];
         for (let b = 0; b < countBeats; b++) {
-          synthKick(now + b * beatSec(), 0.9);
-          synthTone(now + b * beatSec(), b === 0 ? 523.25 : 659.25, 0.09, 0.12, 'triangle', 3200);
+          const bt = now + b * beatSec();
+          synthKick(bt, b === countBeats - 1 ? 1.05 : 0.88);
+          synthTone(bt, countNotes[b % countNotes.length], 0.11, 0.13, 'triangle', 3600);
         }
         playElevenClip('sfxWhoosh', false, 0.65);
         playElevenClip('takeoff', true, 0.94);
@@ -2058,28 +2099,34 @@ window.__SLIP_CFG__ = { platform: 'web', defaultLang: 'en', hideLangBtn: false, 
       return;
     }
 
-    // 判定参考线 + 底部四拍节拍星点刻度
+    // 统一视觉时间轴（倒计时平滑衔接进入第 1 小节，零突兀顿挫！）
+    const visualAt = phase === 'countdown' ? -countdown : elapsed;
+
+    // 判定参考线（每正拍呼吸，重拍金光一闪！）+ 底部四拍节拍星点刻度
     if (phase === 'flying' || phase === 'countdown') {
       const px = playerX();
       ctx.save();
       const lineGrad = ctx.createLinearGradient(px, 36, px, worldHeight - 24);
       lineGrad.addColorStop(0, 'rgba(255,255,255,0)');
-      lineGrad.addColorStop(0.5, `rgba(255,255,255,${0.26 + pulse * 0.28})`);
+      lineGrad.addColorStop(0.5, downbeatFlash > 0.08
+        ? `rgba(255,228,132,${0.48 + downbeatFlash * 0.45})`
+        : `rgba(255,255,255,${0.26 + pulse * 0.34})`);
       lineGrad.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.strokeStyle = lineGrad;
-      ctx.lineWidth = 1.6; ctx.setLineDash([5, 7]);
+      ctx.lineWidth = downbeatFlash > 0.08 ? 2.8 : 1.7;
+      ctx.setLineDash([5, 7]);
       ctx.beginPath(); ctx.moveTo(px, 36); ctx.lineTo(px, worldHeight - 24); ctx.stroke();
       ctx.setLineDash([]);
 
       const bSec = beatSec();
-      const spd = FLIGHT.speed + FLIGHT.acceleration * (elapsed / trackDuration);
-      const firstBeat = Math.max(0, Math.floor(elapsed / bSec));
+      const spd = scrollSpeed();
+      const firstBeat = Math.floor(visualAt / bSec);
       for (let b = firstBeat; b <= firstBeat + 14; b++) {
-        const bx = px + (b * bSec - elapsed) * spd;
+        const bx = px + (b * bSec - visualAt) * spd;
         if (bx < 0 || bx > worldWidth) continue;
-        const downbeat = b % 4 === 0;
-        ctx.fillStyle = downbeat ? 'rgba(255,224,130,0.88)' : 'rgba(255,255,255,0.34)';
-        const r = downbeat ? 3.5 : 1.8;
+        const downbeat = ((b % 4) + 4) % 4 === 0;
+        ctx.fillStyle = downbeat ? 'rgba(255,224,130,0.92)' : 'rgba(255,255,255,0.42)';
+        const r = downbeat ? (4.2 + pulse * 1.4) : 2.1;
         ctx.beginPath(); ctx.arc(bx, worldHeight - 16, r, 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore();
@@ -2088,16 +2135,16 @@ window.__SLIP_CFG__ = { platform: 'web', defaultLang: 'en', hideLangBtn: false, 
     // 下一道门柔光引导虚线
     const target = course[nextGate];
     if (mode === 'duo' && target) {
-      const gx = gateX(target, elapsed);
+      const gx = gateX(target, visualAt);
       for (const [i, p] of planes.entries()) {
-        const ty = targetY(target, i, elapsed);
+        const ty = targetY(target, i, Math.max(0, visualAt));
         if (gx - (playerX() + p.dx) > 26) {
           ctx.save();
           ctx.strokeStyle = th.planes[i].trail;
           ctx.globalAlpha = 0.45;
           ctx.lineWidth = 1.6;
           ctx.setLineDash([6, 7]);
-          ctx.beginPath(); ctx.moveTo(playerX() + p.dx + 22, p.y); ctx.lineTo(gx, ty); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(playerX() + p.dx + 12, p.y); ctx.lineTo(gx, ty); ctx.stroke();
           ctx.restore();
         }
       }
@@ -2105,14 +2152,14 @@ window.__SLIP_CFG__ = { platform: 'web', defaultLang: 'en', hideLangBtn: false, 
 
     // 所有可见光门
     for (const gate of course) {
-      const gx = gateX(gate, elapsed);
+      const gx = gateX(gate, visualAt);
       if (gx < -70 || gx > worldWidth + 60) continue;
       if (gate.top) {
-        drawSplitPortal(gate, gx, elapsed);
+        drawSplitPortal(gate, gx, visualAt);
       } else {
         const isGold = gate.join === 'tie' || gate.join === 'save';
         const col = gate.verdict === 'pair' ? '#5ef5cc' : gate.verdict === 'miss' ? '#ff8b7d' : (isGold ? '#ffe082' : '#ffffff');
-        drawPortal(gx, gateY(gate, elapsed), gate.gap, col, isGold, gate.join === 'save', gate.done ? null : gate.time - elapsed, gate.done);
+        drawPortal(gx, gateY(gate, Math.max(0, visualAt)), gate.gap, col, isGold, gate.join === 'save', gate.done ? null : gate.time - visualAt, gate.done);
       }
     }
 
@@ -2134,14 +2181,15 @@ window.__SLIP_CFG__ = { platform: 'web', defaultLang: 'en', hideLangBtn: false, 
       ctx.restore();
     }
 
-    // 丝带拖尾 + 立体折纸飞机
+    // 丝带拖尾 + 立体折纸飞机（机头精准咬合判定线 playerX，彻底消除音画提前感！）
     const fever = phase === 'flying' && layer === 3;
     drawRibbonTrail(ctx, trails[0], th.planes[0].trail, fever);
     drawRibbonTrail(ctx, trails[1], th.planes[1].trail, fever);
+    const beatScale = 1.06 + pulse * 0.055;
     for (const [i, p] of planes.entries()) {
-      const x = playerX() + p.dx;
-      drawOrigamiPlane(ctx, x, p.y, clamp(p.v / 640, -0.42, 0.42), th.planes[i], 1.06, fever);
-      if (mode === 'duo') drawBadge(playerX() - 44, p.y, i, 10.5);
+      const x = playerX() + p.dx - 16;
+      drawOrigamiPlane(ctx, x, p.y, clamp(p.v / 640, -0.42, 0.42), th.planes[i], beatScale, fever);
+      if (mode === 'duo') drawBadge(playerX() - 56, p.y, i, 10.5);
     }
 
     // 精致判定浮字（无笨重方框！）
@@ -2344,7 +2392,15 @@ window.__SLIP_CFG__ = { platform: 'web', defaultLang: 'en', hideLangBtn: false, 
   id('sound').addEventListener('click', () => {
     soundOn = !soundOn;
     id('sound').setAttribute('aria-pressed', String(soundOn));
-    if (soundOn) { ensureAudio(); previewTrackChime(); }
+    if (soundOn) {
+      ensureAudio();
+      if (phase === 'flying' && audio) {
+        songStartAudioTime = audio.currentTime - elapsed;
+        scheduledStep = Math.floor(elapsed / (beatSec() / 2));
+      } else {
+        previewTrackChime();
+      }
+    }
   });
   id('language').addEventListener('click', () => { language = language === 'zh' ? 'en' : 'zh'; updateLanguage(); });
   id('board-button').addEventListener('click', () => { pauseFlight(); renderBoard(); openSheet('board'); });
@@ -2354,12 +2410,14 @@ window.__SLIP_CFG__ = { platform: 'web', defaultLang: 'en', hideLangBtn: false, 
   id('resume').addEventListener('click', () => {
     ensureAudio();
     countdown = 2 * beatSec(); phase = 'countdown';
+    scheduledStep = Math.floor(elapsed / (beatSec() / 2)) - 1;
+    visualBeat = Math.floor(elapsed / beatSec()) - 1;
     id('countdown').textContent = '2';
     if (soundOn && audio) {
-      const now = audio.currentTime + 0.02;
+      const now = audio.currentTime + 0.04;
       for (let b = 0; b < 2; b++) {
-        synthKick(now + b * beatSec(), 0.9);
-        synthTone(now + b * beatSec(), 659.25, 0.09, 0.11, 'triangle', 3200);
+        synthKick(now + b * beatSec(), 0.92);
+        synthTone(now + b * beatSec(), b === 0 ? 659.25 : 783.99, 0.1, 0.12, 'triangle', 3400);
       }
       songStartAudioTime = now + countdown - elapsed;
     }
@@ -2420,13 +2478,23 @@ window.__SLIP_CFG__ = { platform: 'web', defaultLang: 'en', hideLangBtn: false, 
     }
 
     if (phase === 'countdown') {
-      worldScroll += 95 * dt;
-      countdown = Math.max(0, countdown - dt);
+      const spd = scrollSpeed();
+      worldScroll += spd * dt;
+      if (soundOn && audio && audio.state === 'running') {
+        const resumeAt = songStartAudioTime + elapsed;
+        countdown = Math.max(0, resumeAt - audio.currentTime);
+        // 倒计时最后 120ms 提前把第 1 小节重拍送入硬件音频管线，实现 0ms 无缝接拍！
+        if (countdown <= 0.14) pumpAudioLookahead(elapsed - countdown);
+      } else {
+        countdown = Math.max(0, countdown - dt);
+      }
       const beatsLeft = Math.ceil(countdown / beatSec());
-      pushTrails(dt, playerX() + planes[0].dx - 16, planes[0].y, playerX() + planes[1].dx - 16, planes[1].y, 160);
+      pushTrails(dt, playerX() + planes[0].dx - 32, planes[0].y, playerX() + planes[1].dx - 32, planes[1].y, spd);
       if (countdown <= 0) {
         phase = 'flying';
-        if (audio) songStartAudioTime = audio.currentTime - elapsed;
+        if (!(soundOn && audio && audio.state === 'running') && audio) {
+          songStartAudioTime = audio.currentTime - elapsed;
+        }
         updatePhase(); showRoute(); paintControls();
       } else {
         id('countdown').textContent = String(beatsLeft);
@@ -2436,10 +2504,18 @@ window.__SLIP_CFG__ = { platform: 'web', defaultLang: 'en', hideLangBtn: false, 
     }
 
     if (phase === 'flying') {
-      const steps = Math.max(1, Math.ceil(dt * 120));
-      for (let i = 0; i < steps && phase === 'flying'; i++) physics(dt / steps);
-      const spd = FLIGHT.speed + FLIGHT.acceleration * (elapsed / trackDuration);
-      pushTrails(dt, playerX() + planes[0].dx - 16, planes[0].y, playerX() + planes[1].dx - 16, planes[1].y, spd);
+      // 以硬件 AudioContext.currentTime 为唯一主时钟，彻底消除音画漂移！
+      let advDt = dt;
+      if (soundOn && audio && audio.state === 'running') {
+        const hwElapsed = clamp(audio.currentTime - songStartAudioTime, elapsed, trackDuration);
+        advDt = clamp(hwElapsed - elapsed, 0, 0.12);
+      }
+      if (advDt > 0) {
+        const steps = Math.max(1, Math.ceil(advDt * 120));
+        for (let i = 0; i < steps && phase === 'flying'; i++) physics(advDt / steps);
+      }
+      const spd = scrollSpeed();
+      pushTrails(dt, playerX() + planes[0].dx - 32, planes[0].y, playerX() + planes[1].dx - 32, planes[1].y, spd);
       if (phase === 'flying') hud();
     } else {
       worldScroll += 28 * dt;
